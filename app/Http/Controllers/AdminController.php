@@ -20,9 +20,10 @@ class AdminController extends Controller
         $dataTransaksiBulan = array_fill(0, 12, 0);
 
         // OPTIMASI: Mengambil total transaksi per bulan dalam 1x Query (Disesuaikan untuk SQLite)
-        $monthlyTotals = Transaction::selectRaw("MONTH(created_at) as month, SUM(jumlah) as total")
-    ->whereYear('created_at', date('Y'))
-    ->groupByRaw("MONTH(created_at)")
+       
+$monthlyTotals = Transaction::selectRaw("CAST(strftime('%m', created_at) AS INTEGER) as month, SUM(jumlah) as total")
+    ->whereRaw("strftime('%Y', created_at) = ?", [date('Y')])
+    ->groupByRaw("strftime('%m', created_at)")
     ->pluck('total', 'month');
 
         // Memasukkan data ke dalam array sesuai bulannya
