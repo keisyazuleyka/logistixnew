@@ -1,61 +1,294 @@
-<x-app-layout>
-    <div class="py-10">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
+@props(['title' => null])
 
-            <div class="mb-8">
-                <h1 class="text-3xl font-bold text-gray-800">Hi, Keisya! 👋</h1>
-                <span class="inline-block mt-2 px-3 py-1 bg-indigo-600 text-white text-[10px] font-bold rounded-full uppercase tracking-widest">
-                    SUPER HEAD ADMIN
-                </span>
-            </div>
+@php
+    $user = Auth::user();
+    $displayName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->name ?? 'User');
+    $initials = strtoupper(substr($user->first_name ?? $displayName, 0, 1));
+    $role = $user->role ?? 'staf';
+    $pendingCount = ($role === 'superadmin') ? \App\Models\User::where('is_approved', false)->count() : 0;
+@endphp
 
-            <div class="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-gray-100 text-gray-400 text-[11px] uppercase tracking-wider">
-                            <th class="px-6 py-4">Nama Lengkap</th>
-                            <th class="px-6 py-4">Kontak</th>
-                            <th class="px-6 py-4">Jabatan</th>
-                            <th class="px-6 py-4">Akses</th>
-                            <th class="px-6 py-4 text-right">Tindakan</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-50">
-                        @foreach($users as $user)
-                        <tr class="hover:bg-gray-50/50 transition-colors">
-                            <td class="px-6 py-4">
-                                <div class="font-bold text-gray-800">{{ $user->first_name }} {{ $user->last_name }}</div>
-                                <div class="text-[10px] text-gray-400">ID: #{{ $user->id }}</div>
-                            </td>
-                            <td class="px-6 py-4 text-sm text-gray-600">{{ $user->email }}</td>
-                            <td class="px-6 py-4">
-                                <span class="px-3 py-1 bg-gray-100 text-gray-600 text-[10px] font-bold rounded-full uppercase">
-                                    {{ strtoupper($user->role) }}
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>{{ $title ? $title . ' — LogisTix' : 'LogisTix — Enterprise Logistics Management' }}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('head')
+</head>
+<body class="font-sans antialiased bg-[#F5F7FB] text-[#172033] min-h-screen">
+    <div x-data="{ sidebarOpen: false }" class="min-h-screen flex">
+
+        {{-- Mobile Sidebar Backdrop --}}
+        <div
+            x-show="sidebarOpen"
+            x-cloak
+            x-transition:enter="transition-opacity ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="sidebarOpen = false"
+            class="fixed inset-0 z-40 bg-[#142B4A]/60 backdrop-blur-xs lg:hidden"
+        ></div>
+
+        {{-- Sidebar Navigation --}}
+        <aside
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+            class="fixed inset-y-0 left-0 z-50 w-64 bg-[#142B4A] text-white flex flex-col justify-between transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:inset-auto lg:shrink-0 border-r border-white/10"
+        >
+            <div>
+                {{-- Brand Header --}}
+                <div class="h-16 px-5 flex items-center justify-between border-b border-white/10">
+                    <a href="{{ $role === 'superadmin' ? route('superadmin.dashboard') : (in_array($role, ['admin']) ? route('dashboard') : route('admin.admdash')) }}" class="flex items-center gap-3 group">
+                        <div class="w-9 h-9 rounded-xl bg-[#2563EB] flex items-center justify-center shadow-md shadow-blue-950/40 ring-1 ring-white/15 group-hover:bg-[#38BDF8] transition-colors">
+                            <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="text-lg font-extrabold tracking-tight leading-none">
+                                <span class="text-white">Logis</span><span class="text-[#38BDF8]">Tix</span>
+                            </div>
+                            <p class="text-[10px] font-medium text-slate-300/75 tracking-wider uppercase mt-0.5">Logistics Suite</p>
+                        </div>
+                    </a>
+
+                    <button @click="sidebarOpen = false" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10" aria-label="Tutup Menu">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                {{-- Navigation Links --}}
+                <nav class="p-4 space-y-6 overflow-y-auto max-h-[calc(100vh-11rem)]">
+                    @if($role === 'superadmin')
+                    <div>
+                        <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400/80">Eksekutif</p>
+                        <div class="space-y-1">
+                            <a href="{{ route('superadmin.dashboard') }}"
+                               class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('superadmin.dashboard') ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-950/30' : 'text-slate-300 hover:text-white hover:bg-white/10' }}">
+                                <span class="flex items-center gap-3">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                                    </svg>
+                                    Super Admin
                                 </span>
-                            </td>
-                            <td class="px-6 py-4 font-bold text-sm {{ $user->is_approved ? 'text-green-600' : 'text-red-600' }}">
-                                {{ $user->is_approved ? 'Aktif' : 'Blokir' }}
-                            </td>
-                            <td class="px-6 py-4 text-right">
-                                <form action="{{ route('admin.user.toggle', $user->id) }}" method="POST" class="inline mr-2">
-                                    @csrf
-                                    <button class="px-3 py-1 bg-yellow-50 text-yellow-600 text-[10px] font-bold rounded hover:bg-yellow-100 transition">
-                                        {{ $user->is_approved ? 'BLOKIR' : 'AKTIF' }}
-                                    </button>
-                                </form>
-                                <form action="{{ route('admin.user.delete', $user->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin hapus?')">
-                                    @csrf @method('DELETE')
-                                    <button class="px-3 py-1 bg-red-50 text-red-500 text-[10px] font-bold rounded hover:bg-red-100 transition">
-                                        HAPUS
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                                @if($pendingCount > 0)
+                                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#F59E0B] text-[#142B4A]">{{ $pendingCount }}</span>
+                                @endif
+                            </a>
+                        </div>
+                    </div>
+                    @endif
+
+                    <div>
+                        <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400/80">Operasional Gudang</p>
+                        <div class="space-y-1">
+                            @if(in_array($role, ['superadmin', 'admin']))
+                                <a href="{{ route('dashboard') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('dashboard') || request()->routeIs('admin.admdash') ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-950/30' : 'text-slate-300 hover:text-white hover:bg-white/10' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 11a1 1 0 011-1h4a1 1 0 011 1v8a1 1 0 01-1 1h-4a1 1 0 01-1-1v-8z" />
+                                    </svg>
+                                    Dashboard
+                                </a>
+
+                                <a href="{{ route('barang.index') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('barang.*') ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-950/30' : 'text-slate-300 hover:text-white hover:bg-white/10' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                                    </svg>
+                                    Data Barang
+                                </a>
+
+                                <a href="{{ route('stok.index') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('stok.*') ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-950/30' : 'text-slate-300 hover:text-white hover:bg-white/10' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+                                    </svg>
+                                    Kelola Stok
+                                </a>
+
+                                <a href="{{ route('laporan.index') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('laporan.*') ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-950/30' : 'text-slate-300 hover:text-white hover:bg-white/10' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    Laporan
+                                </a>
+                            @else
+                                <a href="{{ route('admin.admdash') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.admdash') ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-950/30' : 'text-slate-300 hover:text-white hover:bg-white/10' }}">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 11a1 1 0 011-1h4a1 1 0 011 1v8a1 1 0 01-1 1h-4a1 1 0 01-1-1v-8z" />
+                                    </svg>
+                                    Dashboard
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div>
+                        <p class="px-3 mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400/80">Pengaturan</p>
+                        <div class="space-y-1">
+                            <a href="{{ route('profile.edit') }}"
+                               class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('profile.*') ? 'bg-[#2563EB] text-white shadow-sm shadow-blue-950/30' : 'text-slate-300 hover:text-white hover:bg-white/10' }}">
+                                <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                Profil &amp; Akun
+                            </a>
+                        </div>
+                    </div>
+                </nav>
             </div>
 
+            {{-- Sidebar Footer User Card --}}
+            <div class="p-4 border-t border-white/10 bg-[#0F213A]/60">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-9 h-9 rounded-full bg-[#38BDF8]/20 border border-[#38BDF8]/40 text-[#38BDF8] flex items-center justify-center font-bold text-sm shrink-0">
+                        {{ $initials }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-white truncate">{{ $displayName }}</p>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-white/10 text-[#38BDF8]">
+                            {{ strtoupper($role) }}
+                        </span>
+                    </div>
+                </div>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-red-200 bg-red-500/15 hover:bg-[#DC2626] hover:text-white border border-red-400/20 transition-all">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                        </svg>
+                        Keluar Sistem
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        {{-- Main Content Column --}}
+        <div class="flex-1 flex flex-col min-w-0">
+
+            {{-- Topbar Header --}}
+            <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-[#E2E8F0] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button @click="sidebarOpen = true" type="button" class="lg:hidden p-2 -ml-2 rounded-xl text-[#64748B] hover:text-[#172033] hover:bg-slate-100 transition" aria-label="Buka Menu">
+                        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+
+                    @if (isset($header))
+                        <div class="min-w-0">
+                            {{ $header }}
+                        </div>
+                    @else
+                        <div>
+                            <h1 class="text-base sm:text-lg font-bold text-[#172033] truncate">{{ $title ?? 'LogisTix Platform' }}</h1>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    @if (isset($headerActions))
+                        <div class="hidden sm:flex items-center gap-2">
+                            {{ $headerActions }}
+                        </div>
+                    @endif
+
+                    <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] text-xs font-medium text-[#64748B]">
+                        <span class="w-2 h-2 rounded-full bg-[#16A34A]"></span>
+                        <span>{{ now()->format('d M Y') }}</span>
+                    </div>
+
+                    @if($role === 'superadmin')
+                        <a href="{{ route('superadmin.dashboard') }}" class="relative p-2 rounded-xl text-[#64748B] hover:text-[#142B4A] hover:bg-slate-100 transition" title="Persetujuan User">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            @if($pendingCount > 0)
+                                <span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#DC2626] text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                                    {{ $pendingCount }}
+                                </span>
+                            @endif
+                        </a>
+                    @endif
+
+                    {{-- User Profile Dropdown --}}
+                    <div x-data="{ open: false }" class="relative">
+                        <button @click="open = !open" @click.outside="open = false" type="button" class="flex items-center gap-2.5 p-1.5 pr-2.5 rounded-xl border border-[#E2E8F0] hover:border-slate-300 bg-white transition">
+                            <div class="w-7 h-7 rounded-lg bg-[#142B4A] text-white flex items-center justify-center text-xs font-bold">
+                                {{ $initials }}
+                            </div>
+                            <span class="hidden sm:block text-xs font-semibold text-[#172033] max-w-[120px] truncate">{{ $displayName }}</span>
+                            <svg class="w-4 h-4 text-[#64748B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+
+                        <div x-show="open" x-cloak
+                             x-transition:enter="transition ease-out duration-150"
+                             x-transition:enter-start="opacity-0 scale-95"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-100"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-95"
+                             class="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-[#E2E8F0] shadow-lg py-2 z-50">
+                            <div class="px-4 py-2 border-b border-[#E2E8F0]">
+                                <p class="text-xs font-bold text-[#172033] truncate">{{ $displayName }}</p>
+                                <p class="text-[11px] text-[#64748B] truncate">{{ $user->email }}</p>
+                            </div>
+                            <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#172033] hover:bg-[#F5F7FB] transition">
+                                <svg class="w-4 h-4 text-[#64748B]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                Profil &amp; Pengaturan
+                            </a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="w-full flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-[#DC2626] hover:bg-red-50 transition">
+                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                    </svg>
+                                    Keluar Sistem
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            {{-- Main Workspace --}}
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+                @if (session('error'))
+                    <div class="mb-6 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-[#DC2626]">
+                        <div class="flex items-center gap-2.5">
+                            <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>{{ session('error') }}</span>
+                        </div>
+                    </div>
+                @endif
+
+                {{ $slot }}
+            </main>
         </div>
     </div>
-</x-app-layout>
+
+    @stack('scripts')
+</body>
+</html>

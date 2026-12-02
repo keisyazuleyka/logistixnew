@@ -1,89 +1,77 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edit Barang</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <style>
-        body{
-            background:#f4f6f9;
-        }
-        .card{
-            max-width:700px;
-            margin:60px auto;
-            border:none;
-            border-radius:12px;
-            box-shadow:0 2px 10px rgba(0,0,0,.1);
-        }
-    </style>
-</head>
-<body>
-
-<div class="card p-4">
-    <h3 class="mb-4 fw-bold text-center">Edit Barang</h3>
-
-    <form action="{{ route('barang.update', $item->id) }}" method="POST">
-        @csrf
-        @method('PUT')
-
-        <div class="mb-3">
-            <label class="form-label">Nama Barang</label>
-            <input
-                type="text"
-                name="nama_barang"
-                class="form-control"
-                value="{{ $item->nama_barang }}"
-                required>
+<x-app-layout title="Edit Barang">
+    <x-slot name="header">
+        <div>
+            <div class="flex items-center gap-2 text-xs text-[#64748B] mb-0.5">
+                <a href="{{ route('barang.index') }}" class="hover:text-[#2563EB] transition">Data Barang</a>
+                <span>/</span>
+                <span class="font-semibold text-[#172033]">Edit {{ $item->kode_barang }}</span>
+            </div>
+            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Perbarui Informasi Barang</h1>
         </div>
+    </x-slot>
 
-        <div class="mb-3">
-            <label class="form-label">Kategori</label>
+    <div class="max-w-2xl mx-auto">
+        @if($errors->any())
+            <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]">
+                <p class="font-semibold mb-1">Periksa kembali input Anda:</p>
+                <ul class="list-disc list-inside text-xs space-y-0.5">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-            <select name="kategori" class="form-select" required>
-                <option value="Elektronik" {{ $item->kategori=='Elektronik'?'selected':'' }}>Elektronik</option>
-                <option value="Fashion" {{ $item->kategori=='Fashion'?'selected':'' }}>Fashion</option>
-                <option value="Meubel" {{ $item->kategori=='Meubel'?'selected':'' }}>Meubel</option>
-                <option value="ATK" {{ $item->kategori=='ATK'?'selected':'' }}>ATK</option>
-                <option value="Aksesoris" {{ $item->kategori=='Aksesoris'?'selected':'' }}>Aksesoris</option>
-                <option value="Makeup" {{ $item->kategori=='Makeup'?'selected':'' }}>Makeup</option>
-            </select>
+        <div class="lx-card p-6 sm:p-8">
+            <div class="flex items-center justify-between pb-5 mb-6 border-b border-[#E2E8F0]">
+                <div>
+                    <h2 class="text-lg font-bold text-[#172033]">{{ $item->nama_barang }}</h2>
+                    <p class="text-xs text-[#64748B] mt-0.5">Ubah spesifikasi, kategori, harga, atau jumlah stok barang</p>
+                </div>
+                <span class="font-mono text-xs font-bold px-3 py-1.5 rounded-xl bg-[#142B4A] text-[#38BDF8]">
+                    {{ $item->kode_barang }}
+                </span>
+            </div>
+
+            <form action="{{ route('barang.update', $item->id) }}" method="POST" class="space-y-5">
+                @csrf
+                @method('PUT')
+
+                <div>
+                    <label for="nama_barang" class="lx-label">Nama Barang</label>
+                    <input id="nama_barang" type="text" name="nama_barang" class="lx-input" value="{{ old('nama_barang', $item->nama_barang) }}" required>
+                </div>
+
+                <div>
+                    <label for="kategori" class="lx-label">Kategori</label>
+                    <select id="kategori" name="kategori" class="lx-input" required>
+                        @foreach(['Elektronik', 'Fashion', 'Meubel', 'ATK', 'Aksesoris', 'Makeup'] as $kat)
+                            <option value="{{ $kat }}" {{ old('kategori', $item->kategori) == $kat ? 'selected' : '' }}>{{ $kat }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="harga" class="lx-label">Harga (IDR)</label>
+                        <input id="harga" type="number" name="harga" min="0" step="any" class="lx-input" value="{{ old('harga', $item->harga) }}" required>
+                    </div>
+
+                    <div>
+                        <label for="stok" class="lx-label">Stok Saat Ini</label>
+                        <input id="stok" type="number" name="stok" min="0" class="lx-input" value="{{ old('stok', $item->stok) }}" required>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-[#E2E8F0] flex flex-col-reverse sm:flex-row justify-end gap-3">
+                    <a href="{{ route('barang.index') }}" class="lx-btn-secondary">
+                        Batal
+                    </a>
+                    <button type="submit" class="lx-btn-primary">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
         </div>
-
-            <div class="mb-3">
-            <label>Harga</label>
-            <input type="number"
-           name="harga"
-           class="form-control"
-           value="{{ $item->harga }}"
-           required>
-        </div>
-
-        <div class="mb-4">
-            <label class="form-label">Stok</label>
-            <input
-                type="number"
-                name="stok"
-                class="form-control"
-                value="{{ $item->stok }}"
-                required>
-        </div>
-
-        <div class="d-flex justify-content-end gap-2">
-            <a href="{{ route('barang.index') }}" class="btn btn-secondary">
-                Batal
-            </a>
-
-            <button type="submit" class="btn btn-primary">
-                Simpan Perubahan
-            </button>
-        </div>
-
-    </form>
-
-</div>
-
-</body>
-</html>
+    </div>
+</x-app-layout>

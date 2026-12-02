@@ -1,3 +1,66 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+        background-color: #F5F7FB;
+        color: #172033;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@layer components {
+    .lx-card {
+        @apply bg-white rounded-2xl border border-[#E2E8F0] shadow-card transition-all duration-200;
+    }
+
+    .lx-card-hover {
+        @apply hover:shadow-card-hover hover:border-slate-300/80;
+    }
+
+    .lx-input {
+        @apply w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#172033] placeholder-[#64748B]/70 shadow-sm transition duration-150 focus:border-[#2563EB] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20;
+    }
+
+    .lx-label {
+        @apply block text-xs font-semibold uppercase tracking-wider text-[#64748B] mb-1.5;
+    }
+
+    .lx-btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-150 hover:bg-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/40 focus:ring-offset-1 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed;
+    }
+
+    .lx-btn-navy {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#142B4A] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-150 hover:bg-[#0F213A] focus:outline-none focus:ring-2 focus:ring-[#142B4A]/40 focus:ring-offset-1;
+    }
+
+    .lx-btn-secondary {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#172033] shadow-sm transition duration-150 hover:bg-slate-50 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-300/50;
+    }
+
+    .lx-btn-danger {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-150 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-[#DC2626]/40 focus:ring-offset-1;
+    }
+
+    .lx-badge {
+        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold leading-none;
+    }
+
+    .lx-table-th {
+        @apply px-5 py-3.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#64748B] bg-[#F5F7FB] border-b border-[#E2E8F0];
+    }
+
+    .lx-table-td {
+        @apply px-5 py-4 text-sm text-[#172033] border-b border-[#E2E8F0]/70 align-middle;
+    }
+}
