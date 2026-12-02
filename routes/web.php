@@ -3,15 +3,19 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\RegisteredUserController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StaffLogisticController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\StokController;
+use App\Http\Controllers\SupplierClassController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SystemSettingController;
+use App\Http\Controllers\TransactionHistoryController;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -28,7 +32,7 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// --- RUTE PROFIL (ADMIN & STAFF LOGISTIC) ---
+// --- RUTE SHARED (ADMIN & STAFF LOGISTIC) ---
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -36,9 +40,15 @@ Route::middleware('auth')->group(function () {
 
     // Legacy operational alias redirecting to the user's role home
     Route::get('/admin/admdash', [AdminController::class, 'dashboardTeman'])->name('admin.admdash');
+
+    // Centralized Notification Center
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read-all');
 });
 
-// --- RUTE ROLE: ADMIN (CONSOLIDATED EXECUTIVE + WAREHOUSE MANAGEMENT) ---
+// --- RUTE ROLE: ADMIN ---
 Route::middleware(['auth', 'role:admin'])->group(function () {
     // Dashboard & Legacy Superadmin Alias
     Route::get('/admin/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
@@ -46,20 +56,27 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
     // Manajemen User (Admin & Staff Logistic)
     Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users.index');
+    Route::post('/admin/users', [AdminController::class, 'storeUser'])->name('admin.users.store');
+    Route::put('/admin/users/{id}', [AdminController::class, 'updateUser'])->name('admin.users.update');
     Route::post('/admin/user/{id}/jabatan', [AdminController::class, 'updateJabatan'])->name('admin.user.update.jabatan');
     Route::post('/admin/user/{id}/role', [AdminController::class, 'role'])->name('admin.user.role');
     Route::post('/admin/user/{id}/toggle', [AdminController::class, 'toggle'])->name('admin.user.toggle');
     Route::delete('/admin/user/{id}', [AdminController::class, 'delete'])->name('admin.user.delete');
     Route::get('/admin/approve/{id}', [RegisteredUserController::class, 'approveUser'])->name('admin.approve');
 
-    // Fitur Barang
+    // Fitur Barang & Kategori
     Route::get('/admin/barang', [ItemController::class, 'index'])->name('barang.index');
     Route::post('/admin/barang', [ItemController::class, 'store'])->name('barang.store');
     Route::delete('/admin/barang/{id}', [ItemController::class, 'destroy'])->name('barang.destroy');
     Route::get('/admin/barang/{id}/edit', [ItemController::class, 'edit'])->name('barang.edit');
     Route::put('/admin/barang/{id}', [ItemController::class, 'update'])->name('barang.update');
 
-    // Fitur Supplier & Klasifikasi
+    Route::get('/admin/categories', [CategoryController::class, 'index'])->name('admin.categories.index');
+    Route::post('/admin/categories', [CategoryController::class, 'store'])->name('admin.categories.store');
+    Route::put('/admin/categories/{category}', [CategoryController::class, 'update'])->name('admin.categories.update');
+    Route::delete('/admin/categories/{category}', [CategoryController::class, 'destroy'])->name('admin.categories.destroy');
+
+    // Fitur Supplier & Class Supplier
     Route::get('/admin/suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
     Route::post('/admin/suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
     Route::get('/admin/suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
@@ -67,9 +84,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/admin/suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
     Route::delete('/admin/suppliers/{supplier}', [SupplierController::class, 'destroy'])->name('suppliers.destroy');
 
-    // Fitur Stok
+    Route::get('/admin/supplier-classes', [SupplierClassController::class, 'index'])->name('admin.supplier-classes.index');
+    Route::post('/admin/supplier-classes', [SupplierClassController::class, 'store'])->name('admin.supplier-classes.store');
+    Route::put('/admin/supplier-classes/{supplierClass}', [SupplierClassController::class, 'update'])->name('admin.supplier-classes.update');
+    Route::delete('/admin/supplier-classes/{supplierClass}', [SupplierClassController::class, 'destroy'])->name('admin.supplier-classes.destroy');
+
+    // Fitur Stok & Riwayat Transaksi Otomatis
     Route::get('/admin/stok', [StokController::class, 'index'])->name('stok.index');
     Route::post('/admin/stok', [StokController::class, 'store'])->name('stok.store');
+    Route::get('/admin/transactions/history', [TransactionHistoryController::class, 'adminIndex'])->name('admin.transactions.history');
+    Route::get('/admin/transactions/{transaction}', [TransactionHistoryController::class, 'show'])->name('admin.transactions.show');
 
     // Persetujuan Penyesuaian Stok (Stock Adjustments)
     Route::get('/admin/adjustments', [StockAdjustmentController::class, 'index'])->name('admin.adjustments.index');
@@ -110,6 +134,7 @@ Route::middleware(['auth', 'role:staff_logistic'])->prefix('staff')->name('staff
     Route::post('/deliveries/{transaction}/status', [StaffLogisticController::class, 'updateDelivery'])->name('deliveries.update');
 
     Route::get('/history', [StaffLogisticController::class, 'history'])->name('history');
+    Route::get('/transactions/{transaction}', [TransactionHistoryController::class, 'show'])->name('transactions.show');
 
     Route::get('/stock-checks', [StaffLogisticController::class, 'stockChecks'])->name('stock-checks');
     Route::post('/stock-checks', [StaffLogisticController::class, 'storeStockCheck'])->name('stock-checks.store');
@@ -120,7 +145,8 @@ Route::get('/auth/google', fn () => Socialite::driver('google')->redirect())->na
 
 Route::get('/auth/google/callback', function () {
     $googleUser = Socialite::driver('google')->user();
-    $isAdminDomain = str_ends_with($googleUser->email, '@slogistix.id');
+    $email = strtolower($googleUser->email);
+    $isAdminDomain = str_starts_with($email, 'admin@') || str_ends_with($email, '@slogistix.id');
     $defaultRole = $isAdminDomain ? User::ROLE_ADMIN : User::ROLE_STAFF_LOGISTIC;
 
     $user = User::updateOrCreate(

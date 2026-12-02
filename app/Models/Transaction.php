@@ -30,6 +30,7 @@ class Transaction extends Model
     ];
 
     protected $fillable = [
+        'transaction_code',
         'user_id',
         'item_id',
         'supplier_id',
@@ -43,6 +44,8 @@ class Transaction extends Model
         'packed_by',
         'packed_at',
         'delivery_personnel_name',
+        'delivery_company',
+        'delivery_contact',
         'staff_logistic_id',
         'delivery_date',
         'shipment_reference',
@@ -59,6 +62,16 @@ class Transaction extends Model
             'packed_at' => 'datetime',
             'delivery_date' => 'date',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Enforce immutability of transaction_code after creation
+        static::updating(function (Transaction $transaction) {
+            if ($transaction->isDirty('transaction_code') && $transaction->getOriginal('transaction_code') !== null) {
+                $transaction->transaction_code = $transaction->getOriginal('transaction_code');
+            }
+        });
     }
 
     public function item()
@@ -94,5 +107,10 @@ class Transaction extends Model
     public function deliveryHistories()
     {
         return $this->hasMany(DeliveryHistory::class, 'transaction_id')->latest();
+    }
+
+    public function history()
+    {
+        return $this->hasOne(TransactionHistory::class, 'transaction_id');
     }
 }

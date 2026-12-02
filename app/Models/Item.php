@@ -9,26 +9,28 @@ class Item extends Model
 {
     use HasFactory;
 
-    public const LEVEL_OUT_OF_STOCK = 'OUT OF STOCK';
-    public const LEVEL_LOW_STOCK = 'LOW STOCK';
-    public const LEVEL_NORMAL_STOCK = 'NORMAL STOCK';
-    public const LEVEL_OVERSTOCK = 'OVERSTOCK';
+    public const LEVEL_OUT_OF_STOCK = 'Out of Stock';
+    public const LEVEL_LOW_STOCK = 'Low Stock';
+    public const LEVEL_IN_STOCK = 'In Stock';
 
     public const STOCK_LEVELS = [
-        self::LEVEL_OUT_OF_STOCK,
+        self::LEVEL_IN_STOCK,
         self::LEVEL_LOW_STOCK,
-        self::LEVEL_NORMAL_STOCK,
-        self::LEVEL_OVERSTOCK,
+        self::LEVEL_OUT_OF_STOCK,
     ];
 
     protected $fillable = [
         'kode_barang',
         'nama_barang',
         'kategori',
+        'category_id',
+        'deskripsi',
+        'supplier_id',
         'harga',
         'stok',
         'min_stok',
         'max_stok',
+        'stock_alert_state',
     ];
 
     public function transactions()
@@ -36,9 +38,24 @@ class Item extends Model
         return $this->hasMany(Transaction::class, 'item_id');
     }
 
+    public function transactionHistories()
+    {
+        return $this->hasMany(TransactionHistory::class, 'item_id');
+    }
+
     public function stockAdjustments()
     {
         return $this->hasMany(StockAdjustment::class, 'item_id');
+    }
+
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class, 'supplier_id');
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
     public function effectiveMinStock(?int $globalMin = null): int
@@ -62,7 +79,6 @@ class Item extends Model
     {
         $qty = (int) $this->stok;
         $min = $this->effectiveMinStock($globalMin);
-        $max = $this->effectiveMaxStock($globalMax, $globalMin);
 
         if ($qty <= 0) {
             return self::LEVEL_OUT_OF_STOCK;
@@ -70,10 +86,7 @@ class Item extends Model
         if ($qty <= $min) {
             return self::LEVEL_LOW_STOCK;
         }
-        if ($qty > $max) {
-            return self::LEVEL_OVERSTOCK;
-        }
-        return self::LEVEL_NORMAL_STOCK;
+        return self::LEVEL_IN_STOCK;
     }
 
     public function getStockLevelAttribute(): string

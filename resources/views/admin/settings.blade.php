@@ -47,12 +47,11 @@
                 </div>
 
                 <div class="rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] p-4 space-y-2 text-xs text-[#64748B]">
-                    <p class="font-bold text-[#172033]">Aturan Klasifikasi Otomatis:</p>
-                    <div class="flex flex-wrap gap-2">
+                    <p class="font-bold text-[#172033]">Aturan Klasifikasi Stok Otomatis:</p>
+                    <div class="flex flex-wrap items-center gap-3">
                         <x-stock-level-badge :level="\App\Models\Item::LEVEL_OUT_OF_STOCK" /> <span>Stok = 0</span>
-                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_LOW_STOCK" /> <span>1 s/d Min</span>
-                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_NORMAL_STOCK" /> <span>(Min + 1) s/d Max</span>
-                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_OVERSTOCK" /> <span>&gt; Max</span>
+                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_LOW_STOCK" /> <span>1 s/d Min Threshold</span>
+                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_IN_STOCK" /> <span>&gt; Min Threshold</span>
                     </div>
                 </div>
 

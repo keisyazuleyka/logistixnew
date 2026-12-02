@@ -17,9 +17,9 @@
     <div class="space-y-6">
         <div class="lx-card p-6 grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
-                <p class="lx-label">Kode &amp; Klasifikasi</p>
+                <p class="lx-label">Kode &amp; Class Supplier</p>
                 <p class="font-mono text-sm font-bold text-[#142B4A]">{{ $supplier->kode_supplier }}</p>
-                <span class="mt-1 lx-badge bg-blue-50 text-[#2563EB] border border-blue-200">{{ $supplier->klasifikasi }}</span>
+                <span class="mt-1 lx-badge bg-blue-50 text-[#2563EB] border border-blue-200">{{ $supplier->class_name }}</span>
             </div>
             <div>
                 <p class="lx-label">Kontak</p>
@@ -72,29 +72,29 @@
 
         <div class="lx-card overflow-hidden">
             <div class="p-5 border-b border-[#E2E8F0]">
-                <h2 class="text-base font-bold text-[#172033]">Riwayat Transaksi Supplier ({{ $transactions->count() }})</h2>
+                <h2 class="text-base font-bold text-[#172033]">Riwayat Transaksi Supplier ({{ $transactions->total() }})</h2>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr>
+                            <th class="lx-table-th">Kode Transaksi</th>
                             <th class="lx-table-th">Tanggal</th>
                             <th class="lx-table-th">Barang</th>
-                            <th class="lx-table-th">Kondisi</th>
+                            <th class="lx-table-th">Kurir Pengirim</th>
                             <th class="lx-table-th text-right">Jumlah</th>
                             <th class="lx-table-th">Petugas</th>
-                            <th class="lx-table-th">Keterangan</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($transactions as $tx)
                             <tr class="hover:bg-[#F5F7FB]/70">
+                                <td class="lx-table-td font-mono text-xs font-bold">{{ $tx->transaction_code ?? ('TX-' . $tx->id) }}</td>
                                 <td class="lx-table-td text-xs text-[#64748B]">{{ $tx->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="lx-table-td font-semibold">{{ $tx->item->nama_barang ?? '-' }}</td>
-                                <td class="lx-table-td text-xs">{{ $tx->kondisi_barang ?? 'Baik' }}</td>
+                                <td class="lx-table-td text-xs">{{ $tx->delivery_personnel_name ?: '-' }}</td>
                                 <td class="lx-table-td text-right font-bold text-[#16A34A]">+{{ $tx->jumlah }}</td>
                                 <td class="lx-table-td text-xs">{{ $tx->user->full_name ?? 'Sistem' }}</td>
-                                <td class="lx-table-td text-xs text-[#64748B]">{{ $tx->keterangan ?: '-' }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="6" class="px-6 py-10 text-center text-sm text-[#64748B]">Belum ada riwayat transaksi dari supplier ini.</td></tr>
@@ -102,7 +102,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($transactions->hasPages())
+                <div class="p-4 border-t border-[#E2E8F0]">{{ $transactions->links() }}</div>
+            @endif
         </div>
     </div>
 </x-app-layout>
-

@@ -139,6 +139,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($adjustments->hasPages())
+                <div class="p-4 border-t border-[#E2E8F0]">{{ $adjustments->links() }}</div>
+            @endif
         </div>
     </div>
 </x-app-layout>

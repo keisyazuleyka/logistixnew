@@ -117,6 +117,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($deliveries->hasPages())
+                <div class="p-4 border-t border-[#E2E8F0]">{{ $deliveries->links() }}</div>
+            @endif
         </div>
     </div>
 </x-app-layout>

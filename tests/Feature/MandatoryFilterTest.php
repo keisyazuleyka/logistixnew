@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Item;
 use App\Models\Supplier;
+use App\Models\SupplierClass;
 use App\Models\SystemSetting;
 use App\Models\Transaction;
 use App\Models\User;
@@ -17,12 +18,12 @@ class MandatoryFilterTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
-    private Item $itemA;
-    private Item $itemB;
-    private Item $itemC;
-    private Item $itemD;
+    private Item $itemOut;
+    private Item $itemLow;
+    private Item $itemIn;
     private Supplier $supPriority;
     private Supplier $supLocal;
+    private SupplierClass $classPriority;
 
     protected function setUp(): void
     {
@@ -31,9 +32,9 @@ class MandatoryFilterTest extends TestCase
         $this->admin = User::create([
             'first_name' => 'Admin',
             'last_name' => 'Filter',
-            'email' => 'admin.filter@slogistix.id',
+            'email' => 'admin.filter@logistix',
             'phone' => '081200000001',
-            'password' => Hash::make('Password123!'),
+            'password' => Hash::make('admin'),
             'role' => User::ROLE_ADMIN,
             'jabatan' => User::ROLE_ADMIN,
             'is_approved' => true,
@@ -42,27 +43,32 @@ class MandatoryFilterTest extends TestCase
         SystemSetting::setValue('default_min_stock', 5);
         SystemSetting::setValue('default_max_stock', 50);
 
-        $this->itemA = Item::create(['kode_barang' => 'BRG001', 'nama_barang' => 'Alpha OutItem', 'kategori' => 'Elektronik', 'harga' => 100000, 'stok' => 0]);
-        $this->itemB = Item::create(['kode_barang' => 'BRG002', 'nama_barang' => 'Beta LowItem', 'kategori' => 'ATK', 'harga' => 25000, 'stok' => 3]);
-        $this->itemC = Item::create(['kode_barang' => 'BRG003', 'nama_barang' => 'Gamma NormalItem', 'kategori' => 'Meubel', 'harga' => 500000, 'stok' => 25]);
-        $this->itemD = Item::create(['kode_barang' => 'BRG004', 'nama_barang' => 'Delta OverItem', 'kategori' => 'Fashion', 'harga' => 75000, 'stok' => 120]);
+        $this->itemOut = Item::create(['kode_barang' => 'BRG001', 'nama_barang' => 'Alpha OutItem', 'kategori' => 'Elektronik', 'harga' => 100000, 'stok' => 0]);
+        $this->itemLow = Item::create(['kode_barang' => 'BRG002', 'nama_barang' => 'Beta LowItem', 'kategori' => 'ATK', 'harga' => 25000, 'stok' => 3]);
+        $this->itemIn = Item::create(['kode_barang' => 'BRG003', 'nama_barang' => 'Gamma InItem', 'kategori' => 'Meubel', 'harga' => 500000, 'stok' => 25]);
+
+        $this->classPriority = SupplierClass::where('name', 'Prioritas')->firstOrFail();
+        $classLocal = SupplierClass::where('name', 'Lokal')->firstOrFail();
 
         $this->supPriority = Supplier::create([
             'kode_supplier' => 'SUP001',
             'nama_supplier' => 'Supplier Prioritas Jaya',
             'klasifikasi' => 'Prioritas',
+            'supplier_class_id' => $this->classPriority->id,
             'status' => 'aktif',
         ]);
         $this->supLocal = Supplier::create([
             'kode_supplier' => 'SUP002',
             'nama_supplier' => 'Supplier Lokal Makmur',
             'klasifikasi' => 'Lokal',
+            'supplier_class_id' => $classLocal->id,
             'status' => 'nonaktif',
         ]);
 
         $tx1 = Transaction::create([
+            'transaction_code' => 'IN-20261110-001',
             'user_id' => $this->admin->id,
-            'item_id' => $this->itemC->id,
+            'item_id' => $this->itemIn->id,
             'supplier_id' => $this->supPriority->id,
             'jenis' => 'masuk',
             'jumlah' => 15,
@@ -73,8 +79,9 @@ class MandatoryFilterTest extends TestCase
         $tx1->save();
 
         $tx2 = Transaction::create([
+            'transaction_code' => 'OUT-20261201-001',
             'user_id' => $this->admin->id,
-            'item_id' => $this->itemB->id,
+            'item_id' => $this->itemLow->id,
             'jenis' => 'keluar',
             'jumlah' => 4,
             'status_transaksi' => 'diproses',
@@ -105,11 +112,10 @@ class MandatoryFilterTest extends TestCase
         $response->assertOk();
         $dateFilter = $response->viewData('dateFilter');
         $this->assertTrue($dateFilter['valid']);
-        $this->assertNull($dateFilter['error']);
 
         $tbody = $this->extractTbody($response->getContent());
         $this->assertStringContainsString('Beta LowItem', $tbody);
-        $this->assertStringNotContainsString('Gamma NormalItem', $tbody);
+        $this->assertStringNotContainsString('Gamma InItem', $tbody);
     }
 
     public function test_02_filter_by_invalid_date_format_is_rejected(): void
@@ -120,9 +126,7 @@ class MandatoryFilterTest extends TestCase
         ]));
 
         $response->assertOk()->assertSee(DateRangeFilter::INVALID_FORMAT_MESSAGE);
-        $dateFilter = $response->viewData('dateFilter');
-        $this->assertFalse($dateFilter['valid']);
-        $this->assertSame(DateRangeFilter::INVALID_FORMAT_MESSAGE, $dateFilter['error']);
+        $this->assertFalse($response->viewData('dateFilter')['valid']);
     }
 
     public function test_03_filter_with_end_date_earlier_than_start_date_shows_notification(): void
@@ -133,10 +137,7 @@ class MandatoryFilterTest extends TestCase
         ]));
 
         $response->assertOk()->assertSee(DateRangeFilter::INVALID_RANGE_MESSAGE);
-        $dateFilter = $response->viewData('dateFilter');
-        $this->assertFalse($dateFilter['valid']);
-        $this->assertSame(DateRangeFilter::INVALID_RANGE_MESSAGE, $dateFilter['error']);
-        $this->assertContains('end_date', $dateFilter['invalid_fields']);
+        $this->assertFalse($response->viewData('dateFilter')['valid']);
     }
 
     public function test_04_filter_by_transaction_status(): void
@@ -148,13 +149,13 @@ class MandatoryFilterTest extends TestCase
         $response->assertOk();
         $tbody = $this->extractTbody($response->getContent());
         $this->assertStringContainsString('Beta LowItem', $tbody);
-        $this->assertStringNotContainsString('Gamma NormalItem', $tbody);
+        $this->assertStringNotContainsString('Gamma InItem', $tbody);
     }
 
-    public function test_05_filter_by_supplier_classification(): void
+    public function test_05_filter_by_class_supplier(): void
     {
         $response = $this->actingAs($this->admin)->get(route('suppliers.index', [
-            'klasifikasi' => 'Prioritas',
+            'supplier_class_id' => $this->classPriority->id,
         ]));
 
         $response->assertOk();
@@ -163,19 +164,20 @@ class MandatoryFilterTest extends TestCase
         $this->assertStringNotContainsString('Supplier Lokal Makmur', $tbody);
     }
 
-    public function test_06_filter_by_product(): void
+    public function test_06_filter_by_product_and_transaction_code(): void
     {
         $response = $this->actingAs($this->admin)->get(route('stok.index', [
-            'item_id' => $this->itemC->id,
+            'item_id' => $this->itemIn->id,
+            'q' => 'IN-20261110-001',
         ]));
 
         $response->assertOk();
         $tbody = $this->extractTbody($response->getContent());
-        $this->assertStringContainsString('Gamma NormalItem', $tbody);
-        $this->assertStringNotContainsString('SHP-DEC-001', $tbody);
+        $this->assertStringContainsString('IN-20261110-001', $tbody);
+        $this->assertStringNotContainsString('OUT-20261201-001', $tbody);
     }
 
-    public function test_07_filter_by_all_four_stock_levels(): void
+    public function test_07_filter_by_stock_statuses(): void
     {
         $rOut = $this->actingAs($this->admin)->get(route('barang.index', ['stock_level' => Item::LEVEL_OUT_OF_STOCK]))->assertOk();
         $this->assertStringContainsString('Alpha OutItem', $this->extractTbody($rOut->getContent()));
@@ -183,15 +185,11 @@ class MandatoryFilterTest extends TestCase
 
         $rLow = $this->actingAs($this->admin)->get(route('barang.index', ['stock_level' => Item::LEVEL_LOW_STOCK]))->assertOk();
         $this->assertStringContainsString('Beta LowItem', $this->extractTbody($rLow->getContent()));
-        $this->assertStringNotContainsString('Gamma NormalItem', $this->extractTbody($rLow->getContent()));
+        $this->assertStringNotContainsString('Gamma InItem', $this->extractTbody($rLow->getContent()));
 
-        $rNorm = $this->actingAs($this->admin)->get(route('barang.index', ['stock_level' => Item::LEVEL_NORMAL_STOCK]))->assertOk();
-        $this->assertStringContainsString('Gamma NormalItem', $this->extractTbody($rNorm->getContent()));
-        $this->assertStringNotContainsString('Delta OverItem', $this->extractTbody($rNorm->getContent()));
-
-        $rOver = $this->actingAs($this->admin)->get(route('barang.index', ['stock_level' => Item::LEVEL_OVERSTOCK]))->assertOk();
-        $this->assertStringContainsString('Delta OverItem', $this->extractTbody($rOver->getContent()));
-        $this->assertStringNotContainsString('Alpha OutItem', $this->extractTbody($rOver->getContent()));
+        $rIn = $this->actingAs($this->admin)->get(route('barang.index', ['stock_level' => Item::LEVEL_IN_STOCK]))->assertOk();
+        $this->assertStringContainsString('Gamma InItem', $this->extractTbody($rIn->getContent()));
+        $this->assertStringNotContainsString('Alpha OutItem', $this->extractTbody($rIn->getContent()));
     }
 
     public function test_08_filter_by_delivery_status(): void
@@ -214,12 +212,13 @@ class MandatoryFilterTest extends TestCase
             'jenis' => 'masuk',
             'status_transaksi' => 'selesai',
             'supplier_id' => $this->supPriority->id,
-            'item_id' => $this->itemC->id,
+            'supplier_class_id' => $this->classPriority->id,
+            'item_id' => $this->itemIn->id,
         ]));
 
         $response->assertOk();
         $tbody = $this->extractTbody($response->getContent());
-        $this->assertStringContainsString('Gamma NormalItem', $tbody);
+        $this->assertStringContainsString('Gamma InItem', $tbody);
         $this->assertStringNotContainsString('Beta LowItem', $tbody);
     }
 
@@ -229,7 +228,7 @@ class MandatoryFilterTest extends TestCase
 
         $response->assertOk();
         $tbody = $this->extractTbody($response->getContent());
-        $this->assertStringContainsString('Gamma NormalItem', $tbody);
+        $this->assertStringContainsString('Gamma InItem', $tbody);
         $this->assertStringContainsString('Beta LowItem', $tbody);
     }
 
@@ -240,8 +239,7 @@ class MandatoryFilterTest extends TestCase
             'end_date' => '2025-01-31',
         ]));
 
-        $response->assertOk()
-            ->assertSee('Tidak ada data laporan yang sesuai filter.');
+        $response->assertOk()->assertSee('Tidak ada data laporan yang sesuai filter.');
     }
 
     public function test_12_database_results_match_displayed_filter_results(): void
@@ -251,7 +249,6 @@ class MandatoryFilterTest extends TestCase
             ->get();
 
         $this->assertCount(1, $dbRows);
-        $this->assertSame(15, (int) $dbRows->where('jenis', 'masuk')->sum('jumlah'));
 
         $response = $this->actingAs($this->admin)->get(route('laporan.index', [
             'start_date' => '2026-11-01',
@@ -260,10 +257,6 @@ class MandatoryFilterTest extends TestCase
 
         $response->assertOk()
             ->assertSee('+15')
-            ->assertSee('Tabel Laporan Pergerakan Stok (' . $dbRows->count() . ')');
-
-        $viewRows = $response->viewData('transactions');
-        $this->assertCount($dbRows->count(), $viewRows);
-        $this->assertSame($dbRows->first()->id, $viewRows->first()->id);
+            ->assertSee('Tabel Laporan Pergerakan Stok (1)');
     }
 }

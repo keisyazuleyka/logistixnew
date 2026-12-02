@@ -1,23 +1,19 @@
-<x-app-layout title="Edit Barang">
+<x-app-layout title="Edit Produk">
     <x-slot name="header">
         <div>
             <div class="flex items-center gap-2 text-xs text-[#64748B] mb-0.5">
-                <a href="{{ route('barang.index') }}" class="hover:text-[#2563EB] transition">Data Barang</a>
+                <a href="{{ route('barang.index') }}" class="hover:text-[#2563EB]">Data Barang</a>
                 <span>/</span>
                 <span class="font-semibold text-[#172033]">Edit {{ $item->kode_barang }}</span>
             </div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Perbarui Informasi Barang</h1>
+            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Perbarui Informasi Produk</h1>
         </div>
     </x-slot>
 
     <div class="max-w-2xl mx-auto">
         @if($errors->any())
             <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]">
-                <ul class="list-disc list-inside text-xs space-y-0.5">
-                    @foreach($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
+                <ul class="list-disc list-inside text-xs">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
         @endif
 
@@ -25,58 +21,61 @@
             <div class="flex items-center justify-between pb-5 mb-6 border-b border-[#E2E8F0]">
                 <div>
                     <h2 class="text-lg font-bold text-[#172033]">{{ $item->nama_barang }}</h2>
-                    <div class="mt-1">
-                        <x-stock-level-badge :level="$item->getStockLevel($globalMin, $globalMax)" />
-                    </div>
+                    <div class="mt-1"><x-stock-level-badge :level="$item->getStockLevel($globalMin, $globalMax)" /></div>
                 </div>
-                <span class="font-mono text-xs font-bold px-3 py-1.5 rounded-xl bg-[#142B4A] text-[#38BDF8]">
-                    {{ $item->kode_barang }}
-                </span>
+                <span class="font-mono text-xs font-bold px-3 py-1.5 rounded-xl bg-[#142B4A] text-[#38BDF8]">{{ $item->kode_barang }}</span>
             </div>
 
-            <form action="{{ route('barang.update', $item->id) }}" method="POST" class="space-y-5">
+            <form action="{{ route('barang.update', $item->id) }}" method="POST" class="space-y-4">
                 @csrf
                 @method('PUT')
 
                 <div>
-                    <label for="nama_barang" class="lx-label">Nama Barang</label>
+                    <label for="nama_barang" class="lx-label">Nama Produk</label>
                     <input id="nama_barang" type="text" name="nama_barang" class="lx-input" value="{{ old('nama_barang', $item->nama_barang) }}" required>
                 </div>
 
-                <div>
-                    <label for="kategori" class="lx-label">Kategori</label>
-                    <select id="kategori" name="kategori" class="lx-input" required>
-                        @foreach(['Elektronik', 'Fashion', 'Meubel', 'ATK', 'Aksesoris', 'Makeup'] as $kat)
-                            <option value="{{ $kat }}" {{ old('kategori', $item->kategori) == $kat ? 'selected' : '' }}>{{ $kat }}</option>
-                        @endforeach
-                    </select>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="kategori" class="lx-label">Kategori</label>
+                        <select id="kategori" name="kategori" class="lx-input" required>
+                            @foreach($categories as $cat)
+                                <option value="{{ $cat->name }}" {{ old('kategori', $item->kategori) == $cat->name ? 'selected' : '' }}>{{ $cat->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="supplier_id" class="lx-label">Supplier</label>
+                        <select id="supplier_id" name="supplier_id" class="lx-input">
+                            <option value="">Tanpa Supplier</option>
+                            @foreach($suppliers as $sup)
+                                <option value="{{ $sup->id }}" {{ old('supplier_id', $item->supplier_id) == $sup->id ? 'selected' : '' }}>{{ $sup->nama_supplier }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="deskripsi" class="lx-label">Deskripsi</label>
+                    <textarea id="deskripsi" name="deskripsi" rows="2" class="lx-input">{{ old('deskripsi', $item->deskripsi) }}</textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label for="harga" class="lx-label">Harga (IDR)</label>
                         <input id="harga" type="number" name="harga" min="0" step="any" class="lx-input" value="{{ old('harga', $item->harga) }}" required>
                     </div>
-
                     <div>
                         <label for="stok" class="lx-label">Stok Saat Ini</label>
                         <input id="stok" type="number" name="stok" min="0" class="lx-input" value="{{ old('stok', $item->stok) }}" required>
                     </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="min_stok" class="lx-label">Minimum Stok Khusus (Opsional)</label>
-                        <input id="min_stok" type="number" name="min_stok" min="0" class="lx-input" value="{{ old('min_stok', $item->min_stok) }}" placeholder="Default global: {{ $globalMin }}">
-                    </div>
-
-                    <div>
-                        <label for="max_stok" class="lx-label">Maksimum Stok Khusus (Opsional)</label>
-                        <input id="max_stok" type="number" name="max_stok" min="1" class="lx-input" value="{{ old('max_stok', $item->max_stok) }}" placeholder="Default global: {{ $globalMax }}">
+                        <label for="min_stok" class="lx-label">Min Stock Threshold</label>
+                        <input id="min_stok" type="number" name="min_stok" min="0" class="lx-input" value="{{ old('min_stok', $item->min_stok) }}" placeholder="Global: {{ $globalMin }}">
                     </div>
                 </div>
 
-                <div class="pt-4 border-t border-[#E2E8F0] flex flex-col-reverse sm:flex-row justify-end gap-3">
+                <div class="pt-4 border-t border-[#E2E8F0] flex justify-end gap-3">
                     <a href="{{ route('barang.index') }}" class="lx-btn-secondary">Batal</a>
                     <button type="submit" class="lx-btn-primary">Simpan Perubahan</button>
                 </div>

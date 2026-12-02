@@ -6,7 +6,7 @@
                 <span>/</span>
                 <span class="font-semibold text-[#172033]">Edit {{ $supplier->kode_supplier }}</span>
             </div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Edit Supplier &amp; Klasifikasi</h1>
+            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Edit Supplier &amp; Class Supplier</h1>
         </div>
     </x-slot>
 
@@ -22,10 +22,10 @@
                         <input id="nama_supplier" type="text" name="nama_supplier" class="lx-input" value="{{ old('nama_supplier', $supplier->nama_supplier) }}" required>
                     </div>
                     <div>
-                        <label for="klasifikasi" class="lx-label">Klasifikasi Supplier</label>
-                        <select id="klasifikasi" name="klasifikasi" class="lx-input" required>
-                            @foreach($classifications as $c)
-                                <option value="{{ $c }}" {{ old('klasifikasi', $supplier->klasifikasi) === $c ? 'selected' : '' }}>{{ $c }}</option>
+                        <label for="supplier_class_id" class="lx-label">Class Supplier</label>
+                        <select id="supplier_class_id" name="supplier_class_id" class="lx-input" required>
+                            @foreach($supplierClasses as $sc)
+                                <option value="{{ $sc->id }}" {{ old('supplier_class_id', $supplier->supplier_class_id) == $sc->id ? 'selected' : '' }}>{{ $sc->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -69,4 +69,3 @@
         </div>
     </div>
 </x-app-layout>
-

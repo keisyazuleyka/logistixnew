@@ -121,7 +121,7 @@
                     <div>
                         <label for="email" class="lx-label">Alamat Email</label>
                         <input id="email" x-model="email" type="email" name="email" value="{{ old('email') }}" required autofocus
-                               class="lx-input" placeholder="admin@logistix.id atau staf@logistix.id">
+                               class="lx-input" placeholder="admin@logistix atau staf@logistix">
                     </div>
 
                     <div>

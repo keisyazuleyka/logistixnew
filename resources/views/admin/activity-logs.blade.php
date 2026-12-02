@@ -99,6 +99,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($logs->hasPages())
+                <div class="p-4 border-t border-[#E2E8F0]">{{ $logs->links() }}</div>
+            @endif
         </div>
     </div>
 </x-app-layout>

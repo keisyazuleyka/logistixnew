@@ -1,8 +1,8 @@
-<x-app-layout title="Riwayat & Aktivitas Staff">
+<x-app-layout title="Riwayat Transaksi Saya">
     <x-slot name="header">
         <div>
             <h1 class="text-base sm:text-lg font-bold text-[#172033]">Riwayat Transaksi &amp; Aktivitas Saya</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Catatan pribadi seluruh transaksi inbound, outbound, dan log aktivitas operasional Anda</p>
+            <p class="text-xs text-[#64748B] hidden sm:block">Riwayat otomatis transaksi pribadi Anda (IN / OUT / Adjustment)</p>
         </div>
     </x-slot>
 
@@ -26,6 +26,10 @@
 
             <form action="{{ route('staff.history') }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 <div>
+                    <label for="sh_q" class="lx-label">Cari Kode Transaksi / Produk</label>
+                    <input id="sh_q" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="IN-2026... / OUT-2026...">
+                </div>
+                <div>
                     <label for="sh_start" class="lx-label">Start Date</label>
                     <input id="sh_start" type="date" name="start_date" x-model="startDate" :class="invalidStart ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
@@ -34,19 +38,20 @@
                     <input id="sh_end" type="date" name="end_date" x-model="endDate" :class="invalidEnd ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="sh_jenis" class="lx-label">Jenis Transaksi</label>
-                    <select id="sh_jenis" name="jenis" class="lx-input">
-                        <option value="">Semua Jenis</option>
-                        <option value="masuk" {{ request('jenis') === 'masuk' ? 'selected' : '' }}>Masuk</option>
-                        <option value="keluar" {{ request('jenis') === 'keluar' ? 'selected' : '' }}>Keluar</option>
+                    <label for="sh_type" class="lx-label">Tipe Transaksi</label>
+                    <select id="sh_type" name="transaction_type" class="lx-input">
+                        <option value="all">Semua Tipe</option>
+                        <option value="inbound" {{ request('transaction_type') === 'inbound' ? 'selected' : '' }}>Inbound</option>
+                        <option value="outbound" {{ request('transaction_type') === 'outbound' ? 'selected' : '' }}>Outbound</option>
+                        <option value="adjustment" {{ request('transaction_type') === 'adjustment' ? 'selected' : '' }}>Adjustment</option>
                     </select>
                 </div>
                 <div>
                     <label for="sh_status" class="lx-label">Status Transaksi</label>
-                    <select id="sh_status" name="status_transaksi" class="lx-input">
+                    <select id="sh_status" name="status" class="lx-input">
                         <option value="all">Semua Status</option>
                         @foreach($transactionStatuses as $ts)
-                            <option value="{{ $ts }}" {{ request('status_transaksi') === $ts ? 'selected' : '' }}>{{ ucfirst($ts) }}</option>
+                            <option value="{{ $ts }}" {{ request('status') === $ts ? 'selected' : '' }}>{{ ucfirst($ts) }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -56,15 +61,6 @@
                         <option value="all">Semua Produk</option>
                         @foreach($items as $it)
                             <option value="{{ $it->id }}" {{ request('item_id') == $it->id ? 'selected' : '' }}>{{ $it->nama_barang }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="sh_del" class="lx-label">Delivery Status</label>
-                    <select id="sh_del" name="delivery_status" class="lx-input">
-                        <option value="all">Semua Status Pengiriman</option>
-                        @foreach($deliveryStatuses as $ds)
-                            <option value="{{ $ds }}" {{ request('delivery_status') === $ds ? 'selected' : '' }}>{{ $ds }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -78,44 +74,45 @@
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
             <div class="lx-card overflow-hidden xl:col-span-2">
                 <div class="p-5 border-b border-[#E2E8F0]">
-                    <h2 class="text-base font-bold text-[#172033]">Riwayat Transaksi Pribadi ({{ $transactions->count() }})</h2>
+                    <h2 class="text-base font-bold text-[#172033]">Riwayat Transaksi Pribadi ({{ $histories->total() }})</h2>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr>
+                                <th class="lx-table-th">Kode Transaksi</th>
                                 <th class="lx-table-th">Tanggal</th>
                                 <th class="lx-table-th">Barang</th>
-                                <th class="lx-table-th text-center">Jenis</th>
-                                <th class="lx-table-th text-right">Qty</th>
-                                <th class="lx-table-th text-center">Status Pengiriman</th>
+                                <th class="lx-table-th text-center">Tipe</th>
+                                <th class="lx-table-th text-center">Stok (Prev → New)</th>
+                                <th class="lx-table-th text-right">Detail</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($transactions as $tx)
+                            @forelse($histories as $h)
                                 <tr class="hover:bg-[#F5F7FB]/70">
-                                    <td class="lx-table-td text-xs text-[#64748B]">{{ $tx->created_at->format('d/m/Y H:i') }}</td>
-                                    <td class="lx-table-td font-semibold">{{ $tx->item->nama_barang ?? '-' }}</td>
+                                    <td class="lx-table-td font-mono text-xs font-bold text-[#142B4A]">{{ $h->transaction_code }}</td>
+                                    <td class="lx-table-td text-xs text-[#64748B]">{{ $h->created_at->format('d/m/Y H:i') }}</td>
+                                    <td class="lx-table-td font-semibold">{{ $h->product_name }}</td>
                                     <td class="lx-table-td text-center">
-                                        <span class="lx-badge {{ $tx->jenis === 'masuk' ? 'bg-emerald-50 text-[#16A34A]' : 'bg-red-50 text-[#DC2626]' }}">
-                                            {{ strtoupper($tx->jenis) }}
+                                        <span class="lx-badge {{ $h->transaction_type === 'inbound' ? 'bg-emerald-50 text-[#16A34A]' : ($h->transaction_type === 'outbound' ? 'bg-red-50 text-[#DC2626]' : 'bg-amber-50 text-amber-700') }}">
+                                            {{ strtoupper($h->transaction_type) }} ({{ $h->quantity }})
                                         </span>
                                     </td>
-                                    <td class="lx-table-td text-right font-bold">{{ $tx->jumlah }}</td>
-                                    <td class="lx-table-td text-center">
-                                        @if($tx->jenis === 'keluar')
-                                            <x-delivery-status-badge :status="$tx->delivery_status" />
-                                        @else
-                                            <span class="text-xs text-[#64748B]">{{ ucfirst($tx->status_transaksi ?? 'selesai') }}</span>
-                                        @endif
+                                    <td class="lx-table-td text-center text-xs font-semibold">{{ $h->previous_stock }} → {{ $h->new_stock }}</td>
+                                    <td class="lx-table-td text-right">
+                                        <a href="{{ route('staff.transactions.show', $h->transaction_id) }}" class="lx-btn-secondary !py-1.5 !px-3 !text-xs">Detail</a>
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="5" class="px-6 py-10 text-center text-sm text-[#64748B]">Tidak ada riwayat transaksi pribadi.</td></tr>
+                                <tr><td colspan="6" class="px-6 py-10 text-center text-sm text-[#64748B]">Tidak ada riwayat transaksi pribadi.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
+                @if($histories->hasPages())
+                    <div class="p-4 border-t border-[#E2E8F0]">{{ $histories->links() }}</div>
+                @endif
             </div>
 
             <div class="lx-card overflow-hidden">
@@ -136,4 +133,3 @@
         </div>
     </div>
 </x-app-layout>
-

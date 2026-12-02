@@ -44,7 +44,7 @@ class ActivityLogController extends Controller
             });
         }
 
-        $logs = $query->take(200)->get();
+        $logs = $query->paginate(20)->withQueryString();
         $modules = ActivityLog::select('module')->distinct()->orderBy('module')->pluck('module');
 
         return view('admin.activity-logs', [

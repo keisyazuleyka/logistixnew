@@ -1,16 +1,14 @@
 <x-app-layout title="Penyesuaian Stok">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Persetujuan Penyesuaian Stok</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Tinjau hasil stock opname fisik dari Staff Logistic dan setujui atau tolak penyesuaian</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Persetujuan Stock Adjustment</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Stok produk hanya berubah setelah Admin menyetujui pengajuan</p>
         </div>
     </x-slot>
 
     <div class="space-y-6">
         @if(session('success'))
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-[#16A34A]">
-                {{ session('success') }}
-            </div>
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-[#16A34A]">{{ session('success') }}</div>
         @endif
 
         <div x-data="{
@@ -70,12 +68,12 @@
                     <thead>
                         <tr>
                             <th class="lx-table-th">Tanggal</th>
-                            <th class="lx-table-th">Barang</th>
+                            <th class="lx-table-th">Produk</th>
                             <th class="lx-table-th">Pengaju (Staff)</th>
-                            <th class="lx-table-th text-center">Sistem vs Fisik</th>
+                            <th class="lx-table-th text-center">Sistem → Fisik</th>
                             <th class="lx-table-th">Alasan</th>
                             <th class="lx-table-th text-center">Status</th>
-                            <th class="lx-table-th text-right">Tindakan</th>
+                            <th class="lx-table-th text-right">Keputusan Admin</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -90,7 +88,12 @@
                                         ({{ $adj->selisih >= 0 ? '+' : '' }}{{ $adj->selisih }})
                                     </span>
                                 </td>
-                                <td class="lx-table-td text-xs text-[#64748B]">{{ $adj->alasan }}</td>
+                                <td class="lx-table-td text-xs text-[#64748B]">
+                                    <div>{{ $adj->alasan }}</div>
+                                    @if($adj->admin_notes)
+                                        <div class="text-[11px] text-[#142B4A] mt-0.5">Catatan Admin: {{ $adj->admin_notes }}</div>
+                                    @endif
+                                </td>
                                 <td class="lx-table-td text-center">
                                     @if($adj->status === 'approved')
                                         <span class="lx-badge bg-emerald-50 text-[#16A34A] border border-emerald-200">APPROVED</span>
@@ -100,16 +103,18 @@
                                         <span class="lx-badge bg-amber-50 text-amber-700 border border-amber-200">PENDING</span>
                                     @endif
                                 </td>
-                                <td class="lx-table-td text-right whitespace-nowrap">
+                                <td class="lx-table-td text-right">
                                     @if($adj->status === 'pending')
-                                        <div class="inline-flex items-center gap-2">
-                                            <form action="{{ route('admin.adjustments.approve', $adj) }}" method="POST">
+                                        <div class="flex flex-col sm:flex-row items-end justify-end gap-2">
+                                            <form action="{{ route('admin.adjustments.approve', $adj) }}" method="POST" class="flex items-center gap-1">
                                                 @csrf
-                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#16A34A] text-white hover:bg-green-700">Setujui</button>
+                                                <input type="text" name="admin_notes" class="lx-input !py-1 !px-2 !text-xs w-32" placeholder="Catatan (ops)">
+                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#16A34A] text-white hover:bg-green-700">Approve</button>
                                             </form>
-                                            <form action="{{ route('admin.adjustments.reject', $adj) }}" method="POST">
+                                            <form action="{{ route('admin.adjustments.reject', $adj) }}" method="POST" class="flex items-center gap-1">
                                                 @csrf
-                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 text-[#DC2626] hover:bg-red-50">Tolak</button>
+                                                <input type="text" name="admin_notes" class="lx-input !py-1 !px-2 !text-xs w-32" placeholder="Alasan tolak">
+                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 text-[#DC2626] hover:bg-red-50">Reject</button>
                                             </form>
                                         </div>
                                     @else
@@ -123,7 +128,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($adjustments->hasPages())
+                <div class="p-4 border-t border-[#E2E8F0]">{{ $adjustments->links() }}</div>
+            @endif
         </div>
     </div>
 </x-app-layout>
-

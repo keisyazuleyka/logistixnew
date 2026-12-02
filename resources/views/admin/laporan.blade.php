@@ -7,13 +7,10 @@
     </x-slot>
 
     <x-slot name="headerActions">
-        <a href="{{ route('laporan.export', array_merge(['type' => 'stok'], request()->query())) }}" class="lx-btn-navy !py-2 !px-3.5 !text-xs">
-            Export CSV
-        </a>
+        <a href="{{ route('laporan.export', array_merge(['type' => 'stok'], request()->query())) }}" class="lx-btn-navy !py-2 !px-3.5 !text-xs">Export CSV</a>
     </x-slot>
 
     <div class="space-y-6">
-        {{-- Comprehensive Labeled Filter Bar --}}
         <div x-data="{
             startDate: @js(request('start_date', '')),
             endDate: @js(request('end_date', '')),
@@ -31,32 +28,33 @@
         }" class="lx-card p-5 sm:p-6">
             <x-date-range-error :dateFilter="$dateFilter" />
 
-            <form action="{{ route('laporan.index') }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            <form action="{{ route('laporan.index') }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+                <div>
+                    <label for="lap_q" class="lx-label">Cari Kode Transaksi / Produk</label>
+                    <input id="lap_q" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="IN-2026... / OUT-2026...">
+                </div>
+
                 <div>
                     <label for="lap_start_date" class="lx-label">Start Date</label>
-                    <input id="lap_start_date" type="date" name="start_date" x-model="startDate"
-                           :class="invalidStart ? '!border-[#DC2626] !ring-2 !ring-[#DC2626]/20 !bg-red-50/40' : ''"
-                           class="lx-input">
+                    <input id="lap_start_date" type="date" name="start_date" x-model="startDate" :class="invalidStart ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
 
                 <div>
                     <label for="lap_end_date" class="lx-label">End Date</label>
-                    <input id="lap_end_date" type="date" name="end_date" x-model="endDate"
-                           :class="invalidEnd ? '!border-[#DC2626] !ring-2 !ring-[#DC2626]/20 !bg-red-50/40' : ''"
-                           class="lx-input">
+                    <input id="lap_end_date" type="date" name="end_date" x-model="endDate" :class="invalidEnd ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
 
                 <div>
-                    <label for="lap_jenis" class="lx-label">Jenis Transaksi</label>
+                    <label for="lap_jenis" class="lx-label">Transaction Type</label>
                     <select id="lap_jenis" name="jenis" class="lx-input">
-                        <option value="">Semua Jenis</option>
-                        <option value="masuk" {{ request('jenis') === 'masuk' ? 'selected' : '' }}>Masuk (Inbound)</option>
-                        <option value="keluar" {{ request('jenis') === 'keluar' ? 'selected' : '' }}>Keluar (Outbound)</option>
+                        <option value="">Semua Tipe</option>
+                        <option value="masuk" {{ request('jenis') === 'masuk' ? 'selected' : '' }}>Inbound (Masuk)</option>
+                        <option value="keluar" {{ request('jenis') === 'keluar' ? 'selected' : '' }}>Outbound (Keluar)</option>
                     </select>
                 </div>
 
                 <div>
-                    <label for="lap_status_transaksi" class="lx-label">Status Transaksi</label>
+                    <label for="lap_status_transaksi" class="lx-label">Transaction Status</label>
                     <select id="lap_status_transaksi" name="status_transaksi" class="lx-input">
                         <option value="all">Semua Status</option>
                         @foreach($transactionStatuses as $ts)
@@ -76,11 +74,41 @@
                 </div>
 
                 <div>
+                    <label for="lap_sup_class" class="lx-label">Class Supplier</label>
+                    <select id="lap_sup_class" name="supplier_class_id" class="lx-input">
+                        <option value="all">Semua Class</option>
+                        @foreach($supplierClasses as $sc)
+                            <option value="{{ $sc->id }}" {{ request('supplier_class_id') == $sc->id ? 'selected' : '' }}>{{ $sc->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
                     <label for="lap_item" class="lx-label">Produk</label>
                     <select id="lap_item" name="item_id" class="lx-input">
                         <option value="all">Semua Produk</option>
                         @foreach($items as $it)
                             <option value="{{ $it->id }}" {{ request('item_id') == $it->id ? 'selected' : '' }}>{{ $it->nama_barang }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="lap_cat" class="lx-label">Kategori</label>
+                    <select id="lap_cat" name="category_name" class="lx-input">
+                        <option value="all">Semua Kategori</option>
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat->name }}" {{ request('category_name') === $cat->name ? 'selected' : '' }}>{{ $cat->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="lap_staff" class="lx-label">Staff / Petugas</label>
+                    <select id="lap_staff" name="user_id" class="lx-input">
+                        <option value="all">Semua Petugas</option>
+                        @foreach($users as $u)
+                            <option value="{{ $u->id }}" {{ request('user_id') == $u->id ? 'selected' : '' }}>{{ $u->full_name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -95,7 +123,7 @@
                     </select>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 lg:col-span-2">
                     <button type="submit" class="lx-btn-primary">Filter</button>
                     <a href="{{ route('laporan.index') }}" class="lx-btn-secondary">Reset Filter</a>
                 </div>
@@ -109,7 +137,6 @@
             </div>
         </div>
 
-        {{-- Summary KPI Cards --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="lx-card p-5">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#64748B]">Total Barang Masuk</span>
@@ -125,16 +152,16 @@
             </div>
         </div>
 
-        {{-- Report Table --}}
         <div class="lx-card overflow-hidden">
             <div class="p-5 sm:p-6 border-b border-[#E2E8F0]">
-                <h2 class="text-base font-bold text-[#172033]">Tabel Laporan Pergerakan Stok ({{ $transactions->count() }})</h2>
+                <h2 class="text-base font-bold text-[#172033]">Tabel Laporan Pergerakan Stok ({{ $transactions->total() }})</h2>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr>
+                            <th class="lx-table-th">Kode Transaksi</th>
                             <th class="lx-table-th">Tanggal</th>
                             <th class="lx-table-th">Nama Barang</th>
                             <th class="lx-table-th">Supplier</th>
@@ -147,6 +174,11 @@
                     <tbody>
                         @forelse($transactions as $t)
                             <tr class="hover:bg-[#F5F7FB]/70">
+                                <td class="lx-table-td font-mono text-xs font-bold text-[#142B4A] whitespace-nowrap">
+                                    <a href="{{ route('admin.transactions.show', $t) }}" class="hover:underline text-[#2563EB]">
+                                        {{ $t->transaction_code ?? ('TX-' . $t->id) }}
+                                    </a>
+                                </td>
                                 <td class="lx-table-td whitespace-nowrap text-xs text-[#64748B]">{{ $t->created_at->format('d/m/Y') }}</td>
                                 <td class="lx-table-td font-semibold text-[#172033]">
                                     <div>{{ $t->item->nama_barang ?? 'Barang Terhapus' }}</div>
@@ -172,13 +204,14 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr>
-                                <td colspan="7" class="px-6 py-12 text-center text-sm text-[#64748B]">Tidak ada data laporan yang sesuai filter.</td>
-                            </tr>
+                            <tr><td colspan="8" class="px-6 py-12 text-center text-sm text-[#64748B]">Tidak ada data laporan yang sesuai filter.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
+            @if($transactions->hasPages())
+                <div class="p-4 border-t border-[#E2E8F0]">{{ $transactions->links() }}</div>
+            @endif
         </div>
     </div>
 </x-app-layout>

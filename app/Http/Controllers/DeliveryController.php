@@ -45,13 +45,14 @@ class DeliveryController extends Controller
         if ($request->filled('q')) {
             $q = trim((string) $request->q);
             $query->where(function ($sub) use ($q) {
-                $sub->where('shipment_reference', 'like', "%{$q}%")
+                $sub->where('transaction_code', 'like', "%{$q}%")
+                    ->orWhere('shipment_reference', 'like', "%{$q}%")
                     ->orWhere('delivery_personnel_name', 'like', "%{$q}%")
                     ->orWhere('destination', 'like', "%{$q}%");
             });
         }
 
-        $deliveries = $query->get();
+        $deliveries = $query->paginate(15)->withQueryString();
 
         return view('admin.deliveries.index', [
             'deliveries' => $deliveries,

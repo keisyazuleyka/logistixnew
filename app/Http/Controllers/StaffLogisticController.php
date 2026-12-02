@@ -3,26 +3,37 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\AppNotification;
 use App\Models\DeliveryHistory;
 use App\Models\Item;
 use App\Models\StockAdjustment;
 use App\Models\Supplier;
 use App\Models\SystemSetting;
 use App\Models\Transaction;
+use App\Models\TransactionHistory;
+use App\Services\NotificationService;
+use App\Services\StockTransactionService;
 use App\Support\DateRangeFilter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 
 class StaffLogisticController extends Controller
 {
+    public function __construct(
+        private StockTransactionService $stockTransactionService,
+        private NotificationService $notificationService
+    ) {
+    }
+
     public function dashboard(Request $request)
     {
         $userId = Auth::id();
         $globalMin = SystemSetting::defaultMinStock();
         $globalMax = SystemSetting::defaultMaxStock();
 
-        $allItems = Item::orderBy('nama_barang')->get();
+        $allItems = Item::with(['category', 'supplier'])->orderBy('nama_barang')->get();
         $selectedStockLevel = $request->get('stock_level', 'all');
         $filteredItems = $allItems;
 
@@ -39,6 +50,17 @@ class StaffLogisticController extends Controller
             $filteredItems = $filteredItems->filter(fn (Item $item) => $item->getStockLevel($globalMin, $globalMax) === $selectedStockLevel);
         }
 
+        $filteredItems = $filteredItems->values();
+        $perPage = 10;
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $paginatedItems = new LengthAwarePaginator(
+            $filteredItems->forPage($page, $perPage)->values(),
+            $filteredItems->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
         $pendingPicking = Transaction::where('jenis', 'keluar')
             ->whereIn('delivery_status', ['Menunggu Picking', 'Picking', 'Packing'])
             ->count();
@@ -48,6 +70,11 @@ class StaffLogisticController extends Controller
                 $q->where('staff_logistic_id', $userId)->orWhere('user_id', $userId);
             })
             ->whereIn('delivery_status', ['Siap Kirim', 'Dalam Pengiriman'])
+            ->count();
+
+        $myInboundCount = Transaction::where('jenis', 'masuk')->where('user_id', $userId)->count();
+        $myOutboundCount = Transaction::where('jenis', 'keluar')
+            ->where(fn ($q) => $q->where('user_id', $userId)->orWhere('staff_logistic_id', $userId))
             ->count();
 
         $myInboundToday = Transaction::where('jenis', 'masuk')
@@ -62,9 +89,22 @@ class StaffLogisticController extends Controller
             ->whereDate('created_at', Carbon::today())
             ->sum('jumlah');
 
-        $myPendingAdjustments = StockAdjustment::where('requested_by', $userId)
+        $myPendingAdjustmentsList = StockAdjustment::with('item')
+            ->where('requested_by', $userId)
             ->where('status', 'pending')
-            ->count();
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $myRecentTransactions = TransactionHistory::where('user_id', $userId)
+            ->latest()
+            ->take(6)
+            ->get();
+
+        $myRecentNotifications = AppNotification::where('recipient_id', $userId)
+            ->latest()
+            ->take(5)
+            ->get();
 
         // 7-day operational stats for current Staff Logistic
         $labels = [];
@@ -98,23 +138,26 @@ class StaffLogisticController extends Controller
             }
         }
 
-        $lowStockAlerts = $allItems->filter(fn (Item $item) => in_array(
-            $item->getStockLevel($globalMin, $globalMax),
-            [Item::LEVEL_OUT_OF_STOCK, Item::LEVEL_LOW_STOCK],
-            true
-        ));
+        $lowStockAlerts = $allItems->filter(fn (Item $item) => $item->getStockLevel($globalMin, $globalMax) === Item::LEVEL_LOW_STOCK);
+        $outOfStockAlerts = $allItems->filter(fn (Item $item) => $item->getStockLevel($globalMin, $globalMax) === Item::LEVEL_OUT_OF_STOCK);
 
         return view('staff.dashboard', [
-            'items' => $filteredItems->values(),
+            'items' => $paginatedItems,
             'globalMin' => $globalMin,
             'globalMax' => $globalMax,
             'selectedStockLevel' => $selectedStockLevel,
             'pendingPicking' => $pendingPicking,
             'activeDeliveries' => $activeDeliveries,
+            'myInboundCount' => $myInboundCount,
+            'myOutboundCount' => $myOutboundCount,
             'myInboundToday' => $myInboundToday,
             'myOutboundToday' => $myOutboundToday,
-            'myPendingAdjustments' => $myPendingAdjustments,
+            'myPendingAdjustments' => StockAdjustment::where('requested_by', $userId)->where('status', 'pending')->count(),
+            'myPendingAdjustmentsList' => $myPendingAdjustmentsList,
+            'myRecentTransactions' => $myRecentTransactions,
+            'myRecentNotifications' => $myRecentNotifications,
             'lowStockAlerts' => $lowStockAlerts,
+            'outOfStockAlerts' => $outOfStockAlerts,
             'labels' => $labels,
             'inboundData' => $inboundData,
             'outboundData' => $outboundData,
@@ -126,7 +169,7 @@ class StaffLogisticController extends Controller
     {
         $dateFilter = DateRangeFilter::parse($request);
 
-        $query = Transaction::with(['item', 'supplier', 'user'])
+        $query = Transaction::with(['item', 'supplier.supplierClass', 'user'])
             ->where('jenis', 'masuk')
             ->latest();
 
@@ -139,6 +182,15 @@ class StaffLogisticController extends Controller
             }
         }
 
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
+            $query->where(function ($sub) use ($q) {
+                $sub->where('transaction_code', 'like', "%{$q}%")
+                    ->orWhere('delivery_personnel_name', 'like', "%{$q}%")
+                    ->orWhere('shipment_reference', 'like', "%{$q}%");
+            });
+        }
+
         if ($request->filled('item_id') && $request->item_id !== 'all') {
             $query->where('item_id', $request->item_id);
         }
@@ -149,9 +201,9 @@ class StaffLogisticController extends Controller
 
         return view('staff.incoming', [
             'items' => Item::orderBy('nama_barang')->get(),
-            'suppliers' => Supplier::where('status', 'aktif')->orderBy('nama_supplier')->get(),
-            'allSuppliers' => Supplier::orderBy('nama_supplier')->get(),
-            'transactions' => $query->get(),
+            'suppliers' => Supplier::with('supplierClass')->where('status', 'aktif')->orderBy('nama_supplier')->get(),
+            'allSuppliers' => Supplier::with('supplierClass')->orderBy('nama_supplier')->get(),
+            'transactions' => $query->paginate(15)->withQueryString(),
             'conditions' => Transaction::CONDITIONS,
             'dateFilter' => $dateFilter,
             'globalMin' => SystemSetting::defaultMinStock(),
@@ -166,32 +218,17 @@ class StaffLogisticController extends Controller
             'supplier_id' => 'nullable|exists:suppliers,id',
             'jumlah' => 'required|integer|min:1',
             'kondisi_barang' => 'required|in:' . implode(',', Transaction::CONDITIONS),
+            'delivery_personnel_name' => 'nullable|string|max:255',
+            'delivery_company' => 'nullable|string|max:255',
+            'delivery_contact' => 'nullable|string|max:100',
+            'shipment_reference' => 'nullable|string|max:100',
+            'delivery_notes' => 'nullable|string|max:500',
             'keterangan' => 'nullable|string|max:500',
         ]);
 
-        $item = Item::findOrFail($request->item_id);
+        $tx = $this->stockTransactionService->recordInbound($request->all(), Auth::user());
 
-        $transaction = Transaction::create([
-            'user_id' => Auth::id(),
-            'item_id' => $item->id,
-            'supplier_id' => $request->supplier_id,
-            'jenis' => 'masuk',
-            'jumlah' => (int) $request->jumlah,
-            'kondisi_barang' => $request->kondisi_barang,
-            'keterangan' => $request->keterangan,
-            'status_transaksi' => 'selesai',
-        ]);
-
-        $item->increment('stok', (int) $request->jumlah);
-
-        ActivityLog::record(
-            'inbound',
-            'staff_incoming',
-            "Menerima {$request->jumlah} unit {$item->nama_barang} (Kondisi: {$request->kondisi_barang})",
-            $transaction
-        );
-
-        return redirect()->route('staff.incoming')->with('success', 'Penerimaan barang masuk berhasil dicatat!');
+        return redirect()->route('staff.incoming')->with('success', "Barang masuk {$tx->transaction_code} berhasil dicatat!");
     }
 
     public function outgoing(Request $request)
@@ -211,6 +248,15 @@ class StaffLogisticController extends Controller
             }
         }
 
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
+            $query->where(function ($sub) use ($q) {
+                $sub->where('transaction_code', 'like', "%{$q}%")
+                    ->orWhere('shipment_reference', 'like', "%{$q}%")
+                    ->orWhere('delivery_personnel_name', 'like', "%{$q}%");
+            });
+        }
+
         if ($request->filled('item_id') && $request->item_id !== 'all') {
             $query->where('item_id', $request->item_id);
         }
@@ -221,7 +267,7 @@ class StaffLogisticController extends Controller
 
         return view('staff.outgoing', [
             'items' => Item::orderBy('nama_barang')->get(),
-            'transactions' => $query->get(),
+            'transactions' => $query->paginate(15)->withQueryString(),
             'deliveryStatuses' => Transaction::DELIVERY_STATUSES,
             'dateFilter' => $dateFilter,
             'globalMin' => SystemSetting::defaultMinStock(),
@@ -235,6 +281,8 @@ class StaffLogisticController extends Controller
             'item_id' => 'required|exists:items,id',
             'jumlah' => 'required|integer|min:1',
             'delivery_personnel_name' => 'required|string|max:255',
+            'delivery_company' => 'nullable|string|max:255',
+            'delivery_contact' => 'nullable|string|max:100',
             'delivery_date' => 'required|date',
             'shipment_reference' => 'nullable|string|max:100',
             'destination' => 'required|string|max:255',
@@ -242,52 +290,9 @@ class StaffLogisticController extends Controller
             'delivery_notes' => 'nullable|string|max:500',
         ]);
 
-        $item = Item::findOrFail($request->item_id);
+        $tx = $this->stockTransactionService->recordOutbound($request->all(), Auth::user());
 
-        if ($item->stok < (int) $request->jumlah) {
-            return back()
-                ->withInput()
-                ->withErrors(['jumlah' => "Stok {$item->nama_barang} tidak mencukupi (tersedia: {$item->stok})."]);
-        }
-
-        $shipmentRef = $request->filled('shipment_reference')
-            ? $request->shipment_reference
-            : 'SHP-' . now()->format('Ymd') . '-' . str_pad((string) (Transaction::count() + 1), 3, '0', STR_PAD_LEFT);
-
-        $transaction = Transaction::create([
-            'user_id' => Auth::id(),
-            'item_id' => $item->id,
-            'jenis' => 'keluar',
-            'jumlah' => (int) $request->jumlah,
-            'keterangan' => $request->delivery_notes,
-            'status_transaksi' => $request->delivery_status === 'Terkirim' ? 'selesai' : 'diproses',
-            'delivery_personnel_name' => $request->delivery_personnel_name,
-            'staff_logistic_id' => Auth::id(),
-            'delivery_date' => $request->delivery_date,
-            'shipment_reference' => $shipmentRef,
-            'destination' => $request->destination,
-            'delivery_status' => $request->delivery_status,
-            'delivery_notes' => $request->delivery_notes,
-        ]);
-
-        $item->decrement('stok', (int) $request->jumlah);
-
-        DeliveryHistory::create([
-            'transaction_id' => $transaction->id,
-            'updated_by' => Auth::id(),
-            'status' => $request->delivery_status,
-            'delivery_personnel_name' => $request->delivery_personnel_name,
-            'notes' => $request->delivery_notes ?: 'Pengiriman barang keluar dicatat oleh Staff Logistic',
-        ]);
-
-        ActivityLog::record(
-            'outbound',
-            'staff_outgoing',
-            "Memproses barang keluar {$request->jumlah} unit {$item->nama_barang} ke {$request->destination} ({$shipmentRef})",
-            $transaction
-        );
-
-        return redirect()->route('staff.outgoing')->with('success', "Transaksi keluar {$shipmentRef} berhasil diproses!");
+        return redirect()->route('staff.outgoing')->with('success', "Transaksi keluar {$tx->transaction_code} berhasil diproses!");
     }
 
     public function pickingPacking(Request $request)
@@ -302,7 +307,7 @@ class StaffLogisticController extends Controller
         }
 
         return view('staff.picking-packing', [
-            'queue' => $query->get(),
+            'queue' => $query->paginate(15)->withQueryString(),
         ]);
     }
 
@@ -330,11 +335,11 @@ class StaffLogisticController extends Controller
         ActivityLog::record(
             'picking',
             'picking_packing',
-            "Menyelesaikan picking untuk {$transaction->shipment_reference}",
+            "Menyelesaikan picking untuk {$transaction->transaction_code}",
             $transaction
         );
 
-        return back()->with('success', "Picking {$transaction->shipment_reference} selesai. Siap untuk packing.");
+        return back()->with('success', "Picking {$transaction->transaction_code} selesai. Siap untuk packing.");
     }
 
     public function markPacked(Transaction $transaction)
@@ -363,11 +368,11 @@ class StaffLogisticController extends Controller
         ActivityLog::record(
             'packing',
             'picking_packing',
-            "Menyelesaikan packing untuk {$transaction->shipment_reference} (Siap Kirim)",
+            "Menyelesaikan packing untuk {$transaction->transaction_code} (Siap Kirim)",
             $transaction
         );
 
-        return back()->with('success', "Packing {$transaction->shipment_reference} selesai. Status: Siap Kirim.");
+        return back()->with('success', "Packing {$transaction->transaction_code} selesai. Status: Siap Kirim.");
     }
 
     public function deliveries(Request $request)
@@ -398,14 +403,15 @@ class StaffLogisticController extends Controller
         if ($request->filled('q')) {
             $q = trim((string) $request->q);
             $query->where(function ($sub) use ($q) {
-                $sub->where('shipment_reference', 'like', "%{$q}%")
+                $sub->where('transaction_code', 'like', "%{$q}%")
+                    ->orWhere('shipment_reference', 'like', "%{$q}%")
                     ->orWhere('delivery_personnel_name', 'like', "%{$q}%")
                     ->orWhere('destination', 'like', "%{$q}%");
             });
         }
 
         return view('staff.deliveries', [
-            'deliveries' => $query->get(),
+            'deliveries' => $query->paginate(15)->withQueryString(),
             'items' => Item::orderBy('nama_barang')->get(),
             'deliveryStatuses' => Transaction::DELIVERY_STATUSES,
             'dateFilter' => $dateFilter,
@@ -434,6 +440,8 @@ class StaffLogisticController extends Controller
 
         $request->validate([
             'delivery_personnel_name' => 'required|string|max:255',
+            'delivery_company' => 'nullable|string|max:255',
+            'delivery_contact' => 'nullable|string|max:100',
             'delivery_status' => 'required|in:' . implode(',', Transaction::DELIVERY_STATUSES),
             'delivery_notes' => 'nullable|string|max:500',
             'proof_of_delivery' => 'nullable|string|max:255',
@@ -447,14 +455,27 @@ class StaffLogisticController extends Controller
             $proofPath = $request->proof_of_delivery;
         }
 
+        $newTxStatus = $request->delivery_status === 'Terkirim' ? 'selesai' : 'diproses';
+
         $transaction->update([
             'delivery_personnel_name' => $request->delivery_personnel_name,
+            'delivery_company' => $request->delivery_company ?? $transaction->delivery_company,
+            'delivery_contact' => $request->delivery_contact ?? $transaction->delivery_contact,
             'staff_logistic_id' => $transaction->staff_logistic_id ?: Auth::id(),
             'delivery_status' => $request->delivery_status,
             'delivery_notes' => $request->delivery_notes,
             'proof_of_delivery' => $proofPath,
-            'status_transaksi' => $request->delivery_status === 'Terkirim' ? 'selesai' : 'diproses',
+            'status_transaksi' => $newTxStatus,
         ]);
+
+        if ($transaction->history) {
+            $transaction->history->update([
+                'delivery_personnel_name' => $request->delivery_personnel_name,
+                'delivery_company' => $transaction->delivery_company,
+                'delivery_contact' => $transaction->delivery_contact,
+                'status' => $newTxStatus,
+            ]);
+        }
 
         DeliveryHistory::create([
             'transaction_id' => $transaction->id,
@@ -467,11 +488,11 @@ class StaffLogisticController extends Controller
         ActivityLog::record(
             'delivery_update',
             'deliveries',
-            "Memperbarui pengiriman {$transaction->shipment_reference} menjadi {$request->delivery_status} (Kurir: {$request->delivery_personnel_name})",
+            "Memperbarui pengiriman {$transaction->transaction_code} menjadi {$request->delivery_status} (Kurir: {$request->delivery_personnel_name})",
             $transaction
         );
 
-        return back()->with('success', "Status pengiriman {$transaction->shipment_reference} berhasil diperbarui!");
+        return back()->with('success', "Status pengiriman {$transaction->transaction_code} berhasil diperbarui!");
     }
 
     public function history(Request $request)
@@ -479,10 +500,9 @@ class StaffLogisticController extends Controller
         $userId = Auth::id();
         $dateFilter = DateRangeFilter::parse($request);
 
-        $query = Transaction::with(['item', 'supplier', 'staffLogistic'])
-            ->where(function ($q) use ($userId) {
-                $q->where('user_id', $userId)->orWhere('staff_logistic_id', $userId);
-            })
+        // Staff Logistic only sees their own transaction history
+        $query = TransactionHistory::with(['item', 'supplier', 'transaction'])
+            ->where('user_id', $userId)
             ->latest();
 
         if ($dateFilter['valid']) {
@@ -494,30 +514,34 @@ class StaffLogisticController extends Controller
             }
         }
 
-        if ($request->filled('jenis') && in_array($request->jenis, ['masuk', 'keluar'], true)) {
-            $query->where('jenis', $request->jenis);
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
+            $query->where(function ($sub) use ($q) {
+                $sub->where('transaction_code', 'like', "%{$q}%")
+                    ->orWhere('product_name', 'like', "%{$q}%")
+                    ->orWhere('delivery_personnel_name', 'like', "%{$q}%");
+            });
         }
 
-        if ($request->filled('status_transaksi') && $request->status_transaksi !== 'all') {
-            $query->where('status_transaksi', $request->status_transaksi);
+        if ($request->filled('transaction_type') && $request->transaction_type !== 'all') {
+            $query->where('transaction_type', $request->transaction_type);
+        }
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
         }
 
         if ($request->filled('item_id') && $request->item_id !== 'all') {
             $query->where('item_id', $request->item_id);
         }
 
-        if ($request->filled('delivery_status') && $request->delivery_status !== 'all') {
-            $query->where('delivery_status', $request->delivery_status);
-        }
-
-        $myLogs = ActivityLog::where('user_id', $userId)->latest()->take(30)->get();
+        $myLogs = ActivityLog::where('user_id', $userId)->latest()->take(25)->get();
 
         return view('staff.history', [
-            'transactions' => $query->get(),
+            'histories' => $query->paginate(15)->withQueryString(),
             'myLogs' => $myLogs,
             'items' => Item::orderBy('nama_barang')->get(),
             'transactionStatuses' => Transaction::TRANSACTION_STATUSES,
-            'deliveryStatuses' => Transaction::DELIVERY_STATUSES,
             'dateFilter' => $dateFilter,
         ]);
     }
@@ -546,7 +570,7 @@ class StaffLogisticController extends Controller
 
         return view('staff.stock-checks', [
             'items' => Item::orderBy('nama_barang')->get(),
-            'adjustments' => $query->get(),
+            'adjustments' => $query->paginate(15)->withQueryString(),
             'dateFilter' => $dateFilter,
             'globalMin' => SystemSetting::defaultMinStock(),
             'globalMax' => SystemSetting::defaultMaxStock(),
@@ -575,6 +599,9 @@ class StaffLogisticController extends Controller
             'status' => 'pending',
         ]);
 
+        $adjustment->load('item');
+        $this->notificationService->notifyStockAdjustmentRequested($adjustment, Auth::user());
+
         ActivityLog::record(
             'stock_adjustment_request',
             'adjustments',
@@ -585,4 +612,3 @@ class StaffLogisticController extends Controller
         return redirect()->route('staff.stock-checks')->with('success', 'Pengajuan penyesuaian stok berhasil dikirim ke Admin!');
     }
 }
-

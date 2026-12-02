@@ -97,11 +97,10 @@ class LogistixWorkflowTest extends TestCase
         // Admin dashboard + charts + users
         $this->actingAs($admin)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Inventory Stock Overview')
-            ->assertSee('Stock Level Distribution')
-            ->assertSee('Inbound Transactions')
-            ->assertSee('Outbound Transactions')
-            ->assertSee('Inventory Movement History');
+            ->assertSee('Stock Overview')
+            ->assertSee('Inventory Status Chart')
+            ->assertSee('Inbound and Outbound Chart')
+            ->assertSee('Stock Movement Chart');
 
         $this->actingAs($admin)->get(route('admin.users.index'))
             ->assertOk()
@@ -169,7 +168,7 @@ class LogistixWorkflowTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame(25, $item->fresh()->stok);
-        $this->assertSame(Item::LEVEL_NORMAL_STOCK, $item->fresh()->getStockLevel(10, 50));
+        $this->assertSame(Item::LEVEL_IN_STOCK, $item->fresh()->getStockLevel(10, 50));
 
         $this->actingAs($admin)->post(route('stok.store'), [
             'item_id' => $item->id,

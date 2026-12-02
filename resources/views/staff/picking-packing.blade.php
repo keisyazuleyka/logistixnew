@@ -90,6 +90,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($queue->hasPages())
+                <div class="p-4 border-t border-[#E2E8F0]">{{ $queue->links() }}</div>
+            @endif
         </div>
     </div>
 </x-app-layout>

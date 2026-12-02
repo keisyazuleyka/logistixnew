@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\AppNotification;
 use App\Models\Item;
 use App\Models\StockAdjustment;
 use App\Models\Supplier;
@@ -14,19 +15,16 @@ use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AdminController extends Controller
 {
-    /**
-     * Consolidated Admin Executive & Operations Dashboard.
-     */
     public function dashboard(Request $request)
     {
         $dateFilter = DateRangeFilter::parse($request);
         $globalMin = SystemSetting::defaultMinStock();
         $globalMax = SystemSetting::defaultMaxStock();
 
-        // Default chart window: last 14 days when no valid filter is set
         $chartStart = $dateFilter['valid'] && $dateFilter['start_date']
             ? Carbon::parse($dateFilter['start_date'])->startOfDay()
             : Carbon::today()->subDays(13)->startOfDay();
@@ -38,8 +36,6 @@ class AdminController extends Controller
         if ($chartEnd->lt($chartStart)) {
             $chartEnd = $chartStart->copy()->endOfDay();
         }
-
-        // Clamp display window to max 60 days so chart labels stay readable
         if ($chartStart->diffInDays($chartEnd) > 60) {
             $chartStart = $chartEnd->copy()->subDays(60)->startOfDay();
         }
@@ -56,32 +52,33 @@ class AdminController extends Controller
 
         $totalMasuk = (clone $txQuery)->where('jenis', 'masuk')->sum('jumlah');
         $totalKeluar = (clone $txQuery)->where('jenis', 'keluar')->sum('jumlah');
+        $totalInboundCount = (clone $txQuery)->where('jenis', 'masuk')->count();
+        $totalOutboundCount = (clone $txQuery)->where('jenis', 'keluar')->count();
         $totalTransaksi = (clone $txQuery)->count();
 
-        // Items & Stock Level Distribution (real DB counts)
-        $allItems = Item::orderBy('stok', 'asc')->get();
+        $allItems = Item::with(['category', 'supplier'])->orderBy('stok', 'asc')->get();
         $levelCounts = [
-            Item::LEVEL_OUT_OF_STOCK => 0,
+            Item::LEVEL_IN_STOCK => 0,
             Item::LEVEL_LOW_STOCK => 0,
-            Item::LEVEL_NORMAL_STOCK => 0,
-            Item::LEVEL_OVERSTOCK => 0,
+            Item::LEVEL_OUT_OF_STOCK => 0,
         ];
         $lowStockItems = collect();
+        $outOfStockItems = collect();
 
         foreach ($allItems as $item) {
             $lvl = $item->getStockLevel($globalMin, $globalMax);
             $levelCounts[$lvl]++;
-            if (in_array($lvl, [Item::LEVEL_OUT_OF_STOCK, Item::LEVEL_LOW_STOCK], true)) {
+            if ($lvl === Item::LEVEL_LOW_STOCK) {
                 $lowStockItems->push($item);
+            } elseif ($lvl === Item::LEVEL_OUT_OF_STOCK) {
+                $outOfStockItems->push($item);
             }
         }
 
-        // Chart 1: Inventory Stock Overview (top 10 items by stock or low stock)
         $overviewItems = Item::orderByDesc('stok')->take(10)->get();
         $stockOverviewLabels = $overviewItems->pluck('nama_barang')->toArray();
         $stockOverviewQty = $overviewItems->pluck('stok')->map(fn ($v) => (int) $v)->toArray();
 
-        // Charts 2, 3, 5: Daily Inbound, Outbound, and Combined Movement History
         $period = CarbonPeriod::create($chartStart->toDateString(), $chartEnd->toDateString());
         $movementLabels = [];
         $inboundSeries = [];
@@ -114,7 +111,18 @@ class AdminController extends Controller
             }
         }
 
-        $data = [
+        $pendingAdjustmentsList = StockAdjustment::with(['item', 'requester'])
+            ->where('status', 'pending')
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $recentNotifications = AppNotification::where('recipient_id', Auth::id())
+            ->latest()
+            ->take(5)
+            ->get();
+
+        return view('admin.dashboard', [
             'dateFilter' => $dateFilter,
             'globalMin' => $globalMin,
             'globalMax' => $globalMax,
@@ -126,14 +134,18 @@ class AdminController extends Controller
             'total_stock' => $allItems->sum('stok'),
             'total_suppliers' => Supplier::count(),
             'total_transaksi' => $totalTransaksi,
+            'totalInboundCount' => $totalInboundCount,
+            'totalOutboundCount' => $totalOutboundCount,
             'totalMasuk' => $totalMasuk,
             'totalKeluar' => $totalKeluar,
             'pending_adjustments' => StockAdjustment::where('status', 'pending')->count(),
+            'pendingAdjustmentsList' => $pendingAdjustmentsList,
             'active_deliveries' => Transaction::where('jenis', 'keluar')
                 ->whereNotIn('delivery_status', ['Terkirim', 'Gagal / Retur'])
                 ->count(),
             'levelCounts' => $levelCounts,
-            'lowStockItems' => $lowStockItems->take(8),
+            'lowStockItems' => $lowStockItems,
+            'outOfStockItems' => $outOfStockItems,
             'stockOverviewLabels' => $stockOverviewLabels,
             'stockOverviewQty' => $stockOverviewQty,
             'movementLabels' => $movementLabels,
@@ -141,14 +153,11 @@ class AdminController extends Controller
             'outboundSeries' => $outboundSeries,
             'aktivitas' => (clone $txQuery)->with(['item', 'user', 'supplier'])->latest()->take(6)->get(),
             'recentLogs' => ActivityLog::with('user')->latest()->take(6)->get(),
-        ];
-
-        return view('admin.dashboard', $data);
+            'recentNotifications' => $recentNotifications,
+            'unreadNotificationsCount' => AppNotification::where('recipient_id', Auth::id())->where('is_read', false)->count(),
+        ]);
     }
 
-    /**
-     * Backward-compatible aliases for legacy routes.
-     */
     public function superAdminDashboard(Request $request)
     {
         return $this->dashboard($request);
@@ -163,9 +172,6 @@ class AdminController extends Controller
         return $this->dashboard($request);
     }
 
-    /**
-     * User management page (Admin + Staff Logistic).
-     */
     public function users(Request $request)
     {
         $query = User::query()->orderBy('is_approved', 'asc')->orderBy('created_at', 'desc');
@@ -191,13 +197,74 @@ class AdminController extends Controller
             }
         }
 
-        $usersList = $query->get();
-        $pendingUsers = User::where('is_approved', false)->get();
-
         return view('admin.users', [
-            'usersList' => $usersList,
-            'pendingUsers' => $pendingUsers,
+            'usersList' => $query->get(),
+            'pendingUsers' => User::where('is_approved', false)->get(),
         ]);
+    }
+
+    public function storeUser(Request $request)
+    {
+        $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'nullable|string|max:255',
+            'email' => 'required|string|lowercase|email|max:255|unique:users,email',
+            'phone' => 'nullable|string|max:20',
+            'role' => 'required|in:admin,staff_logistic',
+            'password' => 'required|string|min:4',
+        ]);
+
+        $user = User::create([
+            'first_name' => $request->first_name,
+            'last_name' => $request->last_name ?? '',
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'role' => $request->role,
+            'jabatan' => $request->role,
+            'password' => Hash::make($request->password),
+            'is_approved' => true,
+        ]);
+
+        ActivityLog::record('create_user', 'users', "Admin membuat akun {$user->full_name} ({$user->role})", $user);
+
+        return back()->with('success', "Akun {$user->full_name} berhasil dibuat!");
+    }
+
+    public function updateUser(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'nullable|string|max:255',
+            'email' => 'required|string|lowercase|email|max:255|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:20',
+            'role' => 'required|in:admin,staff_logistic',
+            'password' => 'nullable|string|min:4',
+        ]);
+
+        if ($user->id === Auth::id() && $request->role !== User::ROLE_ADMIN) {
+            return back()->with('error', 'Anda tidak dapat menurunkan role akun Anda sendiri.');
+        }
+
+        $data = [
+            'first_name' => $request->first_name,
+            'last_name' => $request->last_name ?? '',
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'role' => $request->role,
+            'jabatan' => $request->role,
+        ];
+
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
+        }
+
+        $user->update($data);
+
+        ActivityLog::record('update_user', 'users', "Admin memperbarui akun {$user->full_name} ({$user->role})", $user);
+
+        return back()->with('success', "Akun {$user->full_name} berhasil diperbarui!");
     }
 
     public function updateJabatan(Request $request, $id)
@@ -228,7 +295,7 @@ class AdminController extends Controller
         $user->is_approved = !$user->is_approved;
         $user->save();
 
-        $statusLabel = $user->is_approved ? 'diaktifkan' : 'diblokir';
+        $statusLabel = $user->is_approved ? 'diaktifkan' : 'dinonaktifkan';
         ActivityLog::record('toggle_user', 'users', "Akun {$user->full_name} {$statusLabel}", $user);
 
         return back()->with('success', "Status akses {$user->full_name} berhasil {$statusLabel}.");

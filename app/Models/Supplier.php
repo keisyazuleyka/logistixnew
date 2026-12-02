@@ -21,6 +21,7 @@ class Supplier extends Model
         'kode_supplier',
         'nama_supplier',
         'klasifikasi',
+        'supplier_class_id',
         'kontak_person',
         'telepon',
         'email',
@@ -28,9 +29,23 @@ class Supplier extends Model
         'status',
     ];
 
+    public function supplierClass()
+    {
+        return $this->belongsTo(SupplierClass::class, 'supplier_class_id');
+    }
+
     public function transactions()
     {
         return $this->hasMany(Transaction::class, 'supplier_id');
     }
-}
 
+    public function items()
+    {
+        return $this->hasMany(Item::class, 'supplier_id');
+    }
+
+    public function getClassNameAttribute(): string
+    {
+        return $this->supplierClass->name ?? $this->klasifikasi ?? 'Reguler';
+    }
+}

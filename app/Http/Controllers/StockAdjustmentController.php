@@ -5,12 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\ActivityLog;
 use App\Models\Item;
 use App\Models\StockAdjustment;
+use App\Services\NotificationService;
+use App\Services\StockTransactionService;
 use App\Support\DateRangeFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class StockAdjustmentController extends Controller
 {
+    public function __construct(
+        private StockTransactionService $stockTransactionService,
+        private NotificationService $notificationService
+    ) {
+    }
+
     public function index(Request $request)
     {
         $dateFilter = DateRangeFilter::parse($request);
@@ -34,10 +42,8 @@ class StockAdjustmentController extends Controller
             $query->where('item_id', $request->item_id);
         }
 
-        $adjustments = $query->get();
-
         return view('admin.adjustments', [
-            'adjustments' => $adjustments,
+            'adjustments' => $query->paginate(15)->withQueryString(),
             'items' => Item::orderBy('nama_barang')->get(),
             'dateFilter' => $dateFilter,
         ]);
@@ -45,43 +51,28 @@ class StockAdjustmentController extends Controller
 
     public function approve(Request $request, StockAdjustment $adjustment)
     {
-        if ($adjustment->status !== 'pending') {
-            return back()->with('error', 'Permintaan penyesuaian stok ini sudah diproses.');
-        }
-
         $request->validate([
             'admin_notes' => 'nullable|string|max:500',
         ]);
 
-        $item = $adjustment->item;
-        $item->update(['stok' => $adjustment->stok_fisik]);
+        if ($adjustment->status !== 'pending') {
+            return back()->with('error', 'Permintaan penyesuaian stok ini sudah diproses.');
+        }
 
-        $adjustment->update([
-            'status' => 'approved',
-            'approved_by' => Auth::id(),
-            'admin_notes' => $request->admin_notes,
-            'reviewed_at' => now(),
-        ]);
+        $approved = $this->stockTransactionService->approveAdjustment($adjustment, Auth::user(), $request->admin_notes);
 
-        ActivityLog::record(
-            'stock_adjustment_approve',
-            'adjustments',
-            "Menyetujui penyesuaian stok {$item->nama_barang} dari {$adjustment->stok_sistem} menjadi {$adjustment->stok_fisik}",
-            $adjustment
-        );
-
-        return back()->with('success', "Penyesuaian stok {$item->nama_barang} disetujui.");
+        return back()->with('success', "Penyesuaian stok {$approved->item->nama_barang} disetujui.");
     }
 
     public function reject(Request $request, StockAdjustment $adjustment)
     {
-        if ($adjustment->status !== 'pending') {
-            return back()->with('error', 'Permintaan penyesuaian stok ini sudah diproses.');
-        }
-
         $request->validate([
             'admin_notes' => 'nullable|string|max:500',
         ]);
+
+        if ($adjustment->status !== 'pending') {
+            return back()->with('error', 'Permintaan penyesuaian stok ini sudah diproses.');
+        }
 
         $adjustment->update([
             'status' => 'rejected',
@@ -89,6 +80,10 @@ class StockAdjustmentController extends Controller
             'admin_notes' => $request->admin_notes,
             'reviewed_at' => now(),
         ]);
+
+        $adjustment->load(['item', 'requester']);
+
+        $this->notificationService->notifyStockAdjustmentRejected($adjustment, Auth::user());
 
         ActivityLog::record(
             'stock_adjustment_reject',
@@ -100,4 +95,3 @@ class StockAdjustmentController extends Controller
         return back()->with('success', 'Permintaan penyesuaian stok ditolak.');
     }
 }
-

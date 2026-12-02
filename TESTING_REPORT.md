@@ -6,9 +6,10 @@
 - `tests/Feature/LogistixWorkflowTest.php`
 - `tests/Feature/MandatoryFilterTest.php`
 - `tests/Feature/StaffLogisticAndSecurityTest.php`
+- `tests/Feature/WmsMasterFeaturesTest.php`
 - Live HTTP Verification (`http://127.0.0.1:8000`)
 
-**Overall Result**: 18/18 automated feature tests PASSED (172 assertions); 26/26 live HTTP route & authorization checks returned expected HTTP 200 / 403 responses.
+**Overall Result**: 24/24 automated feature tests PASSED (209 assertions); 29/29 live HTTP login, route & authorization checks returned expected HTTP 200 / 403 responses.
 
 ---
 
@@ -22,7 +23,7 @@
 | `FLT-04` | Transaction Status Filter | Filter `/admin/laporan` by `status_transaksi=diproses` | Only transactions with status `diproses` appear in table | Only `Beta LowItem` (`diproses`) rendered; `Gamma NormalItem` (`selesai`) excluded | PASS |
 | `FLT-05` | Supplier Classification Filter | Filter `/admin/suppliers` by `klasifikasi=Prioritas` | Only suppliers classified as `Prioritas` appear | `Supplier Prioritas Jaya` rendered; `Supplier Lokal Makmur` (`Lokal`) excluded | PASS |
 | `FLT-06` | Product Filter | Filter `/admin/stok` by `item_id` of `Gamma NormalItem` | Only transactions for `Gamma NormalItem` appear | `Gamma NormalItem` row rendered; `SHP-DEC-001` excluded | PASS |
-| `FLT-07` | Stock Level Filter | Filter `/admin/barang` across `OUT OF STOCK`, `LOW STOCK`, `NORMAL STOCK`, `OVERSTOCK` | Each filter returns only items matching computed stock thresholds (`Min=5`, `Max=50`) | `Alpha OutItem` (0), `Beta LowItem` (3), `Gamma NormalItem` (25), `Delta OverItem` (120) isolated accurately | PASS |
+| `FLT-07` | Stock Level Filter | Filter `/admin/barang` across `Out of Stock`, `Low Stock`, `In Stock` | Each filter returns only items matching computed stock thresholds (`Min=5`, `Max=50`) | `Alpha OutItem` (`0`), `Beta LowItem` (`3`), `Gamma NormalItem` (`25`) isolated accurately | PASS |
 | `FLT-08` | Delivery Status Filter | Filter `/admin/deliveries` by `delivery_status=Dalam Pengiriman` | Only outgoing shipments in `Dalam Pengiriman` status appear | `SHP-DEC-001` (`Kurir Andi`) rendered | PASS |
 | `FLT-09` | Combined Filters | Filter `/admin/laporan` with `start_date`, `end_date`, `jenis`, `status_transaksi`, `supplier_id`, and `item_id` | All filter conditions combined via AND logic return matching rows | Only `Gamma NormalItem` matched & displayed | PASS |
 | `FLT-10` | Reset Filters | Visit `/admin/laporan` without filter params (Reset Filter target) | Full unfiltered dataset returned | Both `Gamma NormalItem` and `Beta LowItem` rendered | PASS |
@@ -36,11 +37,11 @@
 | Test ID | Feature | Test Scenario | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|
 | `ADM-01` | Guest & Registration Flow | Access `/`, `/login`, `/register`, register `@mlogistix.id` user, poll `/check-approval/{email}`, approve by Admin, then log in | Pending user assigned `staff_logistic`, blocked until approved, redirected to `/staff/dashboard` after login | Pending user created with `is_approved=false`, blocked on login, approved by Admin, redirected to `/staff/dashboard` | PASS |
-| `ADM-02` | Admin Dashboard & Charts | Open `/admin/dashboard` as Admin | All 5 Chart.js charts (Stock Overview, Distribution, Inbound, Outbound, Movement History) render with DB data | HTTP 200; all 5 chart sections and KPI cards rendered | PASS |
+| `ADM-02` | Admin Dashboard & Charts | Open `/admin/dashboard` as Admin | Chart.js charts (`Stock Overview`, `Inventory Status Chart`, `Inbound and Outbound Chart`, `Stock Movement Chart`) render with DB data | HTTP 200; all 4 chart canvases and KPI summary cards rendered | PASS |
 | `ADM-03` | User Management | Open `/admin/users`, toggle access, switch role (`staff_logistic` <-> `admin`), delete user | Role & approval states updated in DB and target user deleted | `is_approved` toggled, role updated to `admin`, deleted record missing from `users` | PASS |
 | `ADM-04` | System Settings (Thresholds) | Submit `default_min_stock=10`, `default_max_stock=50` on `/admin/settings` | Thresholds persisted in `system_settings` and used in stock classification | `SystemSetting::defaultMinStock() === 10`, `defaultMaxStock() === 50` | PASS |
 | `ADM-05` | Supplier CRUD & Detail | Create supplier (`Prioritas`), update classification (`Internasional`), open `/admin/suppliers/{id}` | Supplier persisted, classification updated, detail view renders history | Supplier created, updated to `Internasional`, detail page returned HTTP 200 | PASS |
-| `ADM-06` | Product & Stock Classification | Create item with `stok=5` (`Min=10`) then add `20` via inbound | Stock classification transitions automatically from `LOW STOCK` to `NORMAL STOCK` | Computed level changed from `LOW STOCK` to `NORMAL STOCK` (`stok=25`) | PASS |
+| `ADM-06` | Product & Stock Classification | Create item with `stok=5` (`Min=10`) then add `20` via inbound | Stock classification transitions automatically from `Low Stock` to `In Stock` | Computed level changed from `Low Stock` to `In Stock` (`stok=25`) | PASS |
 | `ADM-07` | Outbound & Delivery Monitoring | Record outbound with courier & destination, inspect `/admin/deliveries` and `/admin/deliveries/{id}` | Delivery tracked with courier, destination, and history | HTTP 200; `Pak Joko` and `Cabang Bandung` visible in monitoring & detail views | PASS |
 | `ADM-08` | Stock Adjustment Approval | Approve pending `StockAdjustment` on `/admin/adjustments/{id}/approve` | Status set to `approved` and `items.stok` updated to `stok_fisik` (`18`) | Adjustment marked `approved`; `item->stok === 18` | PASS |
 | `ADM-09` | Activity Logs & CSV Export | Open `/admin/activity-logs` and download `/admin/laporan/export/stok` | Audit entries shown and CSV stream returned with `text/csv` header | HTTP 200 on both; `Content-Type: text/csv` verified | PASS |
@@ -63,6 +64,19 @@
 
 ---
 
-## 4. Notes on Unmodified Boilerplate Tests
+## 4. WMS Master Features Matrix (`WmsMasterFeaturesTest`)
+
+| Test ID | Feature | Test Scenario | Expected Result | Actual Result | Status |
+|---|---|---|---|---|---|
+| `WMS-01` | Domain Login (`no .id`) | Log in as `admin@logistix` (`admin`) and `staf@logistix` (`staff`) | Both roles authenticate cleanly and redirect to role dashboards | `admin@logistix` -> `/admin/dashboard`; `staf@logistix` -> `/staff/dashboard` | PASS |
+| `WMS-02` | Auto Transaction Code | Generate `masuk` (`IN-YYYYMMDD-XXX`) & `keluar` (`OUT-YYYYMMDD-XXX`) sequences across days and attempt update on `transaction_code` | Independent daily-resetting sequences; `transaction_code` remains immutable after save | Day 1 & Day 2 sequences started at `001`; manual `HACK-000` update rejected by boot guard | PASS |
+| `WMS-03` | Auto Transaction History & Rollback | Record valid inbound then attempt outbound exceeding available stock (`999 > 15`) | Inbound records `previous_stock=10`, `new_stock=15`; invalid outbound throws `ValidationException` & rolls back history/stock | Atomic rollback preserved `stok=15` and zero stray history rows | PASS |
+| `WMS-04` | Notifications & Isolation | Trigger `LOW_STOCK`, repeat low-stock outbound (deduplication), trigger `OUT_OF_STOCK`, restock to `normal`, test `notifications.read` cross-staff `403` & `read-all` | Transition alerts fire once until recovery; personal notifications isolated per `recipient_id` | Cross-staff `notifications.read` returned `403`; deduplication & `read-all` verified | PASS |
+| `WMS-05` | Adjustment Request & Reject | Staff submits physical check (`stok_fisik=8`), Admin rejects with `admin_notes` | Stock unchanged while pending (`10`); rejection keeps stock at `10` and notifies Staff with reason | `adj->status === 'rejected'`; Staff notification included rejection reason | PASS |
+| `WMS-06` | Safe Delete (`Class Supplier` & `Category`) | Attempt delete on used `SupplierClass` and `Category`, plus create & delete unused `SupplierClass` | Used master records blocked with flash `error`; unused record deleted cleanly | Used records preserved in DB; unused `Sementara` class deleted | PASS |
+
+---
+
+## 5. Notes on Unmodified Boilerplate Tests
 - Default Laravel Breeze boilerplate tests (`tests/Feature/Auth/*` and `tests/Feature/ProfileTest.php`) shipped in the original repository reference a `name` column on `users` that does not exist in this repository's `first_name`/`last_name` schema and were not modified.
 - Interactive Chrome DevTools inspection was unavailable in this environment (`DevToolsActivePort` not active); all views, routes, role boundaries, filters, and database mutations were verified via automated Feature tests and live HTTP requests against `php artisan serve`.
