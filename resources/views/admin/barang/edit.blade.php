@@ -13,7 +13,6 @@
     <div class="max-w-2xl mx-auto">
         @if($errors->any())
             <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#DC2626]">
-                <p class="font-semibold mb-1">Periksa kembali input Anda:</p>
                 <ul class="list-disc list-inside text-xs space-y-0.5">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -26,7 +25,9 @@
             <div class="flex items-center justify-between pb-5 mb-6 border-b border-[#E2E8F0]">
                 <div>
                     <h2 class="text-lg font-bold text-[#172033]">{{ $item->nama_barang }}</h2>
-                    <p class="text-xs text-[#64748B] mt-0.5">Ubah spesifikasi, kategori, harga, atau jumlah stok barang</p>
+                    <div class="mt-1">
+                        <x-stock-level-badge :level="$item->getStockLevel($globalMin, $globalMax)" />
+                    </div>
                 </div>
                 <span class="font-mono text-xs font-bold px-3 py-1.5 rounded-xl bg-[#142B4A] text-[#38BDF8]">
                     {{ $item->kode_barang }}
@@ -63,13 +64,21 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="min_stok" class="lx-label">Minimum Stok Khusus (Opsional)</label>
+                        <input id="min_stok" type="number" name="min_stok" min="0" class="lx-input" value="{{ old('min_stok', $item->min_stok) }}" placeholder="Default global: {{ $globalMin }}">
+                    </div>
+
+                    <div>
+                        <label for="max_stok" class="lx-label">Maksimum Stok Khusus (Opsional)</label>
+                        <input id="max_stok" type="number" name="max_stok" min="1" class="lx-input" value="{{ old('max_stok', $item->max_stok) }}" placeholder="Default global: {{ $globalMax }}">
+                    </div>
+                </div>
+
                 <div class="pt-4 border-t border-[#E2E8F0] flex flex-col-reverse sm:flex-row justify-end gap-3">
-                    <a href="{{ route('barang.index') }}" class="lx-btn-secondary">
-                        Batal
-                    </a>
-                    <button type="submit" class="lx-btn-primary">
-                        Simpan Perubahan
-                    </button>
+                    <a href="{{ route('barang.index') }}" class="lx-btn-secondary">Batal</a>
+                    <button type="submit" class="lx-btn-primary">Simpan Perubahan</button>
                 </div>
             </form>
         </div>

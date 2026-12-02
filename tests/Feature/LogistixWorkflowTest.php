@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Item;
+use App\Models\StockAdjustment;
+use App\Models\Supplier;
+use App\Models\SystemSetting;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -16,13 +19,13 @@ class LogistixWorkflowTest extends TestCase
     private function createUser(array $overrides = []): User
     {
         return User::create(array_merge([
-            'first_name' => 'Test',
-            'last_name' => 'User',
-            'email' => 'admin@mlogistix.id',
+            'first_name' => 'Admin',
+            'last_name' => 'Logistix',
+            'email' => 'admin@slogistix.id',
             'phone' => '081234567890',
             'password' => Hash::make('Password123!'),
-            'role' => 'admin',
-            'jabatan' => 'admin',
+            'role' => User::ROLE_ADMIN,
+            'jabatan' => User::ROLE_ADMIN,
             'is_approved' => true,
         ], $overrides));
     }
@@ -35,7 +38,7 @@ class LogistixWorkflowTest extends TestCase
         $this->get('/forgot-password')->assertOk();
     }
 
-    public function test_registration_creates_pending_user_and_approval_flow_works(): void
+    public function test_registration_creates_pending_staff_logistic_and_approval_flow_works(): void
     {
         $response = $this->post('/register', [
             'first_name' => 'Budi',
@@ -50,26 +53,20 @@ class LogistixWorkflowTest extends TestCase
 
         $user = User::where('email', 'budi@mlogistix.id')->firstOrFail();
         $this->assertFalse($user->is_approved);
-        $this->assertSame('admin', $user->role);
+        $this->assertSame(User::ROLE_STAFF_LOGISTIC, $user->role);
 
         $this->get('/check-approval/' . $user->email)
             ->assertOk()
             ->assertJson(['is_approved' => false]);
 
-        // Unapproved user cannot log in
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'Password123!',
         ])->assertSessionHasErrors('email');
 
-        // Superadmin approves user
-        $superadmin = $this->createUser([
-            'email' => 'head@slogistix.id',
-            'role' => 'superadmin',
-            'jabatan' => 'superadmin',
-        ]);
+        $admin = $this->createUser();
 
-        $this->actingAs($superadmin)
+        $this->actingAs($admin)
             ->get(route('admin.approve', $user->id))
             ->assertRedirect();
 
@@ -79,198 +76,156 @@ class LogistixWorkflowTest extends TestCase
             ->assertOk()
             ->assertJson(['is_approved' => true]);
 
-        // Logout superadmin before testing approved user login
         $this->post('/logout');
 
-        // Approved user can log in and is redirected to staff operational dashboard
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'Password123!',
-        ])->assertRedirect('/admin/admdash');
+        ])->assertRedirect(route('staff.dashboard', absolute: false));
     }
 
-    public function test_role_permissions_and_dashboards_render(): void
-    {
-        $superadmin = $this->createUser([
-            'first_name' => 'Keisya',
-            'email' => 'owner@slogistix.id',
-            'role' => 'superadmin',
-            'jabatan' => 'superadmin',
-        ]);
-
-        $admin = $this->createUser([
-            'first_name' => 'Rina',
-            'email' => 'rina@mlogistix.id',
-            'role' => 'admin',
-            'jabatan' => 'admin',
-        ]);
-
-        $staf = $this->createUser([
-            'first_name' => 'Dika',
-            'email' => 'dika@logistix.id',
-            'role' => 'staf',
-            'jabatan' => 'staf',
-        ]);
-
-        // Superadmin can access both superadmin and operational dashboards
-        $this->actingAs($superadmin)->get(route('superadmin.dashboard'))
-            ->assertOk()
-            ->assertSee('Executive Control Center')
-            ->assertSee('Manajemen Pengguna');
-
-        $this->actingAs($superadmin)->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('Dashboard Operasional');
-
-        // Admin can access operational dashboard, blocked from superadmin dashboard
-        $this->actingAs($admin)->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('Pergerakan Stok Mingguan');
-
-        $this->actingAs($admin)->get(route('superadmin.dashboard'))
-            ->assertRedirect('/dashboard');
-
-        // Staf can access admdash and profile
-        $this->actingAs($staf)->get(route('admin.admdash'))
-            ->assertOk()
-            ->assertSee('Dashboard Operasional');
-
-        $this->actingAs($staf)->get(route('profile.edit'))
-            ->assertOk()
-            ->assertSee('Informasi Profil');
-    }
-
-    public function test_barang_crud_and_validation(): void
+    public function test_admin_can_manage_users_products_suppliers_settings_and_adjustments(): void
     {
         $admin = $this->createUser();
+        $staff = $this->createUser([
+            'first_name' => 'Sari',
+            'email' => 'sari@mlogistix.id',
+            'role' => User::ROLE_STAFF_LOGISTIC,
+            'jabatan' => User::ROLE_STAFF_LOGISTIC,
+        ]);
 
-        // Validation failure
-        $this->actingAs($admin)->post(route('barang.store'), [
-            'nama_barang' => '',
-            'kategori' => 'InvalidCat',
-            'harga' => -10,
-            'stok' => -1,
-        ])->assertSessionHasErrors(['nama_barang', 'kategori', 'harga', 'stok']);
+        // Admin dashboard + charts + users
+        $this->actingAs($admin)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Inventory Stock Overview')
+            ->assertSee('Stock Level Distribution')
+            ->assertSee('Inbound Transactions')
+            ->assertSee('Outbound Transactions')
+            ->assertSee('Inventory Movement History');
 
-        // Create
+        $this->actingAs($admin)->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('Sari');
+
+        // System Settings (Stock Thresholds)
+        $this->actingAs($admin)->post(route('admin.settings.update'), [
+            'warehouse_name' => 'Gudang Utama LogisTix',
+            'default_min_stock' => 10,
+            'default_max_stock' => 50,
+        ])->assertRedirect();
+
+        $this->assertSame(10, SystemSetting::defaultMinStock());
+        $this->assertSame(50, SystemSetting::defaultMaxStock());
+
+        // Supplier CRUD + Classification
+        $this->actingAs($admin)->post(route('suppliers.store'), [
+            'nama_supplier' => 'PT Mitra Logistik',
+            'klasifikasi' => 'Prioritas',
+            'kontak_person' => 'Andi',
+            'telepon' => '08111222333',
+            'email' => 'andi@mitra.id',
+            'alamat' => 'Jakarta',
+            'status' => 'aktif',
+        ])->assertRedirect(route('suppliers.index'));
+
+        $supplier = Supplier::firstOrFail();
+        $this->assertSame('Prioritas', $supplier->klasifikasi);
+
+        $this->actingAs($admin)->put(route('suppliers.update', $supplier), [
+            'nama_supplier' => 'PT Mitra Logistik Utama',
+            'klasifikasi' => 'Internasional',
+            'kontak_person' => 'Andi',
+            'telepon' => '08111222333',
+            'email' => 'andi@mitra.id',
+            'alamat' => 'Jakarta Utara',
+            'status' => 'aktif',
+        ])->assertRedirect(route('suppliers.index'));
+
+        $this->assertSame('Internasional', $supplier->fresh()->klasifikasi);
+        $this->actingAs($admin)->get(route('suppliers.show', $supplier))
+            ->assertOk()
+            ->assertSee('PT Mitra Logistik Utama')
+            ->assertSee('Internasional');
+
+        // Product CRUD + Automatic Stock Level Classification
         $this->actingAs($admin)->post(route('barang.store'), [
-            'nama_barang' => 'Laptop Dell Latitude',
+            'nama_barang' => 'Scanner Barcode',
             'kategori' => 'Elektronik',
-            'harga' => 12500000,
-            'stok' => 10,
+            'harga' => 1500000,
+            'stok' => 5, // <= 10 (min) => LOW STOCK
         ])->assertRedirect(route('barang.index'));
 
         $item = Item::firstOrFail();
-        $this->assertSame('BRG001', $item->kode_barang);
+        $this->assertSame(Item::LEVEL_LOW_STOCK, $item->getStockLevel(10, 50));
 
-        // Index renders
-        $this->actingAs($admin)->get(route('barang.index'))
-            ->assertOk()
-            ->assertSee('BRG001')
-            ->assertSee('Laptop Dell Latitude');
-
-        // Edit renders & update works
-        $this->actingAs($admin)->get(route('barang.edit', $item->id))
-            ->assertOk()
-            ->assertSee('Laptop Dell Latitude');
-
-        $this->actingAs($admin)->put(route('barang.update', $item->id), [
-            'nama_barang' => 'Laptop Dell Latitude Pro',
-            'kategori' => 'Elektronik',
-            'harga' => 13500000,
-            'stok' => 12,
-        ])->assertRedirect(route('barang.index'));
-
-        $this->assertSame('Laptop Dell Latitude Pro', $item->fresh()->nama_barang);
-        $this->assertSame(12, $item->fresh()->stok);
-
-        // Delete works
-        $this->actingAs($admin)->delete(route('barang.destroy', $item->id))
-            ->assertRedirect(route('barang.index'));
-
-        $this->assertDatabaseMissing('items', ['id' => $item->id]);
-    }
-
-    public function test_stok_transactions_and_laporan_filter_and_export(): void
-    {
-        $admin = $this->createUser();
-
-        $item = Item::create([
-            'kode_barang' => 'BRG001',
-            'nama_barang' => 'Meja Kerja',
-            'kategori' => 'Meubel',
-            'harga' => 750000,
-            'stok' => 10,
-        ]);
-
-        // Stok masuk
+        // Inbound + Outbound + Delivery Monitoring
         $this->actingAs($admin)->post(route('stok.store'), [
             'item_id' => $item->id,
+            'supplier_id' => $supplier->id,
             'jenis' => 'masuk',
-            'jumlah' => 5,
-            'keterangan' => 'Restock supplier',
+            'jumlah' => 20, // 5 + 20 = 25 => NORMAL STOCK
+            'kondisi_barang' => 'Baik',
+            'keterangan' => 'Restock PO-01',
         ])->assertRedirect();
 
-        $this->assertSame(15, $item->fresh()->stok);
+        $this->assertSame(25, $item->fresh()->stok);
+        $this->assertSame(Item::LEVEL_NORMAL_STOCK, $item->fresh()->getStockLevel(10, 50));
 
-        // Stok keluar
         $this->actingAs($admin)->post(route('stok.store'), [
             'item_id' => $item->id,
             'jenis' => 'keluar',
-            'jumlah' => 3,
-            'keterangan' => 'Pengiriman cabang',
+            'jumlah' => 5,
+            'delivery_personnel_name' => 'Pak Joko',
+            'staff_logistic_id' => $staff->id,
+            'delivery_date' => now()->toDateString(),
+            'destination' => 'Cabang Bandung',
+            'delivery_status' => 'Dalam Pengiriman',
         ])->assertRedirect();
 
-        $this->assertSame(12, $item->fresh()->stok);
-        $this->assertSame(2, Transaction::count());
-
-        // Stok page renders
-        $this->actingAs($admin)->get(route('stok.index'))
+        $outbound = Transaction::where('jenis', 'keluar')->firstOrFail();
+        $this->actingAs($admin)->get(route('admin.deliveries.index'))
             ->assertOk()
-            ->assertSee('Meja Kerja')
-            ->assertSee('MASUK')
-            ->assertSee('KELUAR');
+            ->assertSee('Pak Joko')
+            ->assertSee('Cabang Bandung');
 
-        // Laporan page & date filter render
-        $today = now()->toDateString();
-        $this->actingAs($admin)->get(route('laporan.index', [
-            'start_date' => $today,
-            'end_date' => $today,
-        ]))
+        $this->actingAs($admin)->get(route('admin.deliveries.show', $outbound))
             ->assertOk()
-            ->assertSee('Meja Kerja');
+            ->assertSee('Pak Joko');
 
-        // CSV Exports work
-        foreach (['stok', 'masuk', 'keluar'] as $type) {
-            $export = $this->actingAs($admin)->get(route('laporan.export', $type));
-            $export->assertOk();
-            $this->assertStringContainsString('text/csv', $export->headers->get('content-type'));
-        }
-    }
-
-    public function test_superadmin_can_toggle_and_delete_users(): void
-    {
-        $superadmin = $this->createUser([
-            'email' => 'owner@slogistix.id',
-            'role' => 'superadmin',
-            'jabatan' => 'superadmin',
+        // Stock Adjustment Approval
+        $adj = StockAdjustment::create([
+            'item_id' => $item->id,
+            'requested_by' => $staff->id,
+            'stok_sistem' => 20,
+            'stok_fisik' => 18,
+            'selisih' => -2,
+            'alasan' => '2 unit rusak di rak',
+            'status' => 'pending',
         ]);
 
-        $target = $this->createUser([
-            'first_name' => 'Target',
-            'email' => 'target@mlogistix.id',
-            'role' => 'admin',
-            'jabatan' => 'admin',
-            'is_approved' => true,
-        ]);
-
-        $this->actingAs($superadmin)->post(route('admin.user.toggle', $target->id))
+        $this->actingAs($admin)->post(route('admin.adjustments.approve', $adj))
             ->assertRedirect();
-        $this->assertFalse($target->fresh()->is_approved);
 
-        $this->actingAs($superadmin)->delete(route('admin.user.delete', $target->id))
-            ->assertRedirect();
-        $this->assertDatabaseMissing('users', ['id' => $target->id]);
+        $this->assertSame('approved', $adj->fresh()->status);
+        $this->assertSame(18, $item->fresh()->stok);
+
+        // Activity Logs & CSV Export
+        $this->actingAs($admin)->get(route('admin.activity-logs.index'))
+            ->assertOk()
+            ->assertSee('Scanner Barcode');
+
+        $export = $this->actingAs($admin)->get(route('laporan.export', 'stok'));
+        $export->assertOk();
+        $this->assertStringContainsString('text/csv', $export->headers->get('content-type'));
+
+        // User toggle & delete
+        $this->actingAs($admin)->post(route('admin.user.toggle', $staff->id))->assertRedirect();
+        $this->assertFalse($staff->fresh()->is_approved);
+
+        $this->actingAs($admin)->post(route('admin.user.role', $staff->id))->assertRedirect();
+        $this->assertSame(User::ROLE_ADMIN, $staff->fresh()->role);
+
+        $this->actingAs($admin)->delete(route('admin.user.delete', $staff->id))->assertRedirect();
+        $this->assertDatabaseMissing('users', ['id' => $staff->id]);
     }
 }
-

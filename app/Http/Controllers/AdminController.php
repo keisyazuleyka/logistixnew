@@ -2,136 +2,266 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
+use App\Models\ActivityLog;
 use App\Models\Item;
+use App\Models\StockAdjustment;
+use App\Models\Supplier;
+use App\Models\SystemSetting;
 use App\Models\Transaction;
-use Illuminate\Http\Request;
+use App\Models\User;
+use App\Support\DateRangeFilter;
 use Carbon\Carbon;
+use Carbon\CarbonPeriod;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class AdminController extends Controller
 {
-    // 1. Khusus Dashboard Super Admin
-    public function superAdminDashboard()
+    /**
+     * Consolidated Admin Executive & Operations Dashboard.
+     */
+    public function dashboard(Request $request)
     {
-        // Label bulan disingkat agar lebih rapi di grafik
-        $bulanLabels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+        $dateFilter = DateRangeFilter::parse($request);
+        $globalMin = SystemSetting::defaultMinStock();
+        $globalMax = SystemSetting::defaultMaxStock();
 
-        // Inisialisasi array dengan nilai 0 untuk 12 bulan
-        $dataTransaksiBulan = array_fill(0, 12, 0);
+        // Default chart window: last 14 days when no valid filter is set
+        $chartStart = $dateFilter['valid'] && $dateFilter['start_date']
+            ? Carbon::parse($dateFilter['start_date'])->startOfDay()
+            : Carbon::today()->subDays(13)->startOfDay();
 
-        // OPTIMASI: Mengambil total transaksi per bulan dalam 1x Query (Disesuaikan untuk SQLite)
-       
-$monthlyTotals = Transaction::selectRaw("CAST(strftime('%m', created_at) AS INTEGER) as month, SUM(jumlah) as total")
-    ->whereRaw("strftime('%Y', created_at) = ?", [date('Y')])
-    ->groupByRaw("strftime('%m', created_at)")
-    ->pluck('total', 'month');
+        $chartEnd = $dateFilter['valid'] && $dateFilter['end_date']
+            ? Carbon::parse($dateFilter['end_date'])->endOfDay()
+            : Carbon::today()->endOfDay();
 
-        // Memasukkan data ke dalam array sesuai bulannya
-        foreach ($monthlyTotals as $month => $total) {
-            // Konversi ke (int) agar angka bulan seperti "06" terbaca sebagai 6
-            $dataTransaksiBulan[(int)$month - 1] = $total;
+        if ($chartEnd->lt($chartStart)) {
+            $chartEnd = $chartStart->copy()->endOfDay();
+        }
+
+        // Clamp display window to max 60 days so chart labels stay readable
+        if ($chartStart->diffInDays($chartEnd) > 60) {
+            $chartStart = $chartEnd->copy()->subDays(60)->startOfDay();
+        }
+
+        $txQuery = Transaction::query();
+        if ($dateFilter['valid']) {
+            if ($dateFilter['start_date']) {
+                $txQuery->whereDate('created_at', '>=', $dateFilter['start_date']);
+            }
+            if ($dateFilter['end_date']) {
+                $txQuery->whereDate('created_at', '<=', $dateFilter['end_date']);
+            }
+        }
+
+        $totalMasuk = (clone $txQuery)->where('jenis', 'masuk')->sum('jumlah');
+        $totalKeluar = (clone $txQuery)->where('jenis', 'keluar')->sum('jumlah');
+        $totalTransaksi = (clone $txQuery)->count();
+
+        // Items & Stock Level Distribution (real DB counts)
+        $allItems = Item::orderBy('stok', 'asc')->get();
+        $levelCounts = [
+            Item::LEVEL_OUT_OF_STOCK => 0,
+            Item::LEVEL_LOW_STOCK => 0,
+            Item::LEVEL_NORMAL_STOCK => 0,
+            Item::LEVEL_OVERSTOCK => 0,
+        ];
+        $lowStockItems = collect();
+
+        foreach ($allItems as $item) {
+            $lvl = $item->getStockLevel($globalMin, $globalMax);
+            $levelCounts[$lvl]++;
+            if (in_array($lvl, [Item::LEVEL_OUT_OF_STOCK, Item::LEVEL_LOW_STOCK], true)) {
+                $lowStockItems->push($item);
+            }
+        }
+
+        // Chart 1: Inventory Stock Overview (top 10 items by stock or low stock)
+        $overviewItems = Item::orderByDesc('stok')->take(10)->get();
+        $stockOverviewLabels = $overviewItems->pluck('nama_barang')->toArray();
+        $stockOverviewQty = $overviewItems->pluck('stok')->map(fn ($v) => (int) $v)->toArray();
+
+        // Charts 2, 3, 5: Daily Inbound, Outbound, and Combined Movement History
+        $period = CarbonPeriod::create($chartStart->toDateString(), $chartEnd->toDateString());
+        $movementLabels = [];
+        $inboundSeries = [];
+        $outboundSeries = [];
+        $dateIndexMap = [];
+
+        foreach ($period as $i => $date) {
+            $key = $date->toDateString();
+            $movementLabels[] = $date->format('d M');
+            $inboundSeries[] = 0;
+            $outboundSeries[] = 0;
+            $dateIndexMap[$key] = $i;
+        }
+
+        $dailyRows = Transaction::selectRaw('DATE(created_at) as tx_date, jenis, SUM(jumlah) as total')
+            ->whereDate('created_at', '>=', $chartStart->toDateString())
+            ->whereDate('created_at', '<=', $chartEnd->toDateString())
+            ->groupBy('tx_date', 'jenis')
+            ->get();
+
+        foreach ($dailyRows as $row) {
+            $d = Carbon::parse($row->tx_date)->toDateString();
+            if (isset($dateIndexMap[$d])) {
+                $idx = $dateIndexMap[$d];
+                if ($row->jenis === 'masuk') {
+                    $inboundSeries[$idx] = (int) $row->total;
+                } elseif ($row->jenis === 'keluar') {
+                    $outboundSeries[$idx] = (int) $row->total;
+                }
+            }
         }
 
         $data = [
-            'users' => User::where('role', '!=', 'superadmin')->get(),
-            'pending_users' => User::where('is_approved', false)->get(),
+            'dateFilter' => $dateFilter,
+            'globalMin' => $globalMin,
+            'globalMax' => $globalMax,
             'total_users' => User::count(),
-            'total_items' => Item::count(),
-            'total_stock' => Item::sum('stok'),
-            'total_transaksi' => Transaction::count(),
-            'admin_aktif' => User::where('role', 'admin')->where('is_approved', true)->count(),
-            'bulanLabels' => $bulanLabels,
-            'dataTransaksiBulan' => $dataTransaksiBulan
+            'total_staff' => User::where('role', User::ROLE_STAFF_LOGISTIC)->count(),
+            'total_admins' => User::where('role', User::ROLE_ADMIN)->count(),
+            'pending_users' => User::where('is_approved', false)->get(),
+            'total_items' => $allItems->count(),
+            'total_stock' => $allItems->sum('stok'),
+            'total_suppliers' => Supplier::count(),
+            'total_transaksi' => $totalTransaksi,
+            'totalMasuk' => $totalMasuk,
+            'totalKeluar' => $totalKeluar,
+            'pending_adjustments' => StockAdjustment::where('status', 'pending')->count(),
+            'active_deliveries' => Transaction::where('jenis', 'keluar')
+                ->whereNotIn('delivery_status', ['Terkirim', 'Gagal / Retur'])
+                ->count(),
+            'levelCounts' => $levelCounts,
+            'lowStockItems' => $lowStockItems->take(8),
+            'stockOverviewLabels' => $stockOverviewLabels,
+            'stockOverviewQty' => $stockOverviewQty,
+            'movementLabels' => $movementLabels,
+            'inboundSeries' => $inboundSeries,
+            'outboundSeries' => $outboundSeries,
+            'aktivitas' => (clone $txQuery)->with(['item', 'user', 'supplier'])->latest()->take(6)->get(),
+            'recentLogs' => ActivityLog::with('user')->latest()->take(6)->get(),
         ];
 
         return view('admin.dashboard', $data);
     }
 
-    // 2. Khusus Dashboard Admin Biasa
-    public function dashboardTeman()
+    /**
+     * Backward-compatible aliases for legacy routes.
+     */
+    public function superAdminDashboard(Request $request)
     {
-        $data = [
-            'totalBarang'   => Item::count(),
-            'totalStok'     => Item::sum('stok'), // Ditambahkan untuk card total stok
-            'countMenipis'  => Item::where('stok', '<', 5)->count(),
-            'totalMasuk'    => Transaction::where('jenis', 'masuk')->sum('jumlah'),
-            'totalKeluar'   => Transaction::where('jenis', 'keluar')->sum('jumlah'),
-            'aktivitas'     => Transaction::with('item')->latest()->take(5)->get(), // Ditambahkan with('item') agar relasi nama barang terbaca
-            'countAman'     => Item::where('stok', '>=', 5)->count(),
-            'countHabis'    => Item::where('stok', 0)->count(),
-        ];
+        return $this->dashboard($request);
+    }
 
-        $labels = [];
-        $dataMasukChart = array_fill(0, 7, 0);
-        $dataKeluarChart = array_fill(0, 7, 0);
-        $dateMapping = [];
-
-        // Siapkan label 7 hari ke belakang beserta index-nya
-        for ($i = 6; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
-            $labels[] = $date->format('d M');
-            $dateMapping[$date->toDateString()] = 6 - $i; // Simpan urutan index array
+    public function dashboardTeman(Request $request)
+    {
+        if (Auth::user()->isStaffLogistic()) {
+            return redirect()->route('staff.dashboard');
         }
 
-        $startDate = Carbon::today()->subDays(6)->toDateString();
+        return $this->dashboard($request);
+    }
 
-        // OPTIMASI: Mengambil rekap transaksi 7 hari terakhir masuk/keluar dalam 1x Query
-        $weeklyTransactions = Transaction::selectRaw('DATE(created_at) as date, jenis, SUM(jumlah) as total')
-            ->whereDate('created_at', '>=', $startDate)
-            ->groupBy('date', 'jenis')
-            ->get();
+    /**
+     * User management page (Admin + Staff Logistic).
+     */
+    public function users(Request $request)
+    {
+        $query = User::query()->orderBy('is_approved', 'asc')->orderBy('created_at', 'desc');
 
-        // Memetakan hasil query ke chart array berdasarkan tanggal
-        foreach ($weeklyTransactions as $transaction) {
-            $dateKey = Carbon::parse($transaction->date)->toDateString();
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
+            $query->where(function ($sub) use ($q) {
+                $sub->where('first_name', 'like', "%{$q}%")
+                    ->orWhere('last_name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%");
+            });
+        }
 
-            if (isset($dateMapping[$dateKey])) {
-                $index = $dateMapping[$dateKey];
+        if ($request->filled('role') && in_array($request->role, [User::ROLE_ADMIN, User::ROLE_STAFF_LOGISTIC], true)) {
+            $query->where('role', $request->role);
+        }
 
-                if ($transaction->jenis === 'masuk') {
-                    $dataMasukChart[$index] = $transaction->total;
-                } elseif ($transaction->jenis === 'keluar') {
-                    $dataKeluarChart[$index] = $transaction->total;
-                }
+        if ($request->filled('status')) {
+            if ($request->status === 'active') {
+                $query->where('is_approved', true);
+            } elseif ($request->status === 'pending') {
+                $query->where('is_approved', false);
             }
         }
 
-        $data['labels'] = $labels;
-        $data['dataMasukChart'] = $dataMasukChart;
-        $data['dataKeluarChart'] = $dataKeluarChart;
+        $usersList = $query->get();
+        $pendingUsers = User::where('is_approved', false)->get();
 
-        return view('admin.admdash', $data);
+        return view('admin.users', [
+            'usersList' => $usersList,
+            'pendingUsers' => $pendingUsers,
+        ]);
     }
 
-    public function updateJabatan(Request $request, $id) {
-        $request->validate(['jabatan' => 'required|in:superadmin,admin']);
+    public function updateJabatan(Request $request, $id)
+    {
+        $request->validate(['jabatan' => 'required|in:admin,staff_logistic']);
         $user = User::findOrFail($id);
+
+        if ($user->id === Auth::id() && $request->jabatan !== User::ROLE_ADMIN) {
+            return back()->with('error', 'Anda tidak dapat menurunkan role akun Anda sendiri.');
+        }
+
         $user->jabatan = $request->jabatan;
         $user->role = $request->jabatan;
         $user->save();
-        return back()->with('success', 'Jabatan diperbarui.');
+
+        ActivityLog::record('update_role', 'users', "Role {$user->full_name} diubah menjadi {$user->role}", $user);
+
+        return back()->with('success', 'Role pengguna diperbarui.');
     }
 
-    public function toggle($id) {
+    public function toggle($id)
+    {
         $user = User::findOrFail($id);
-        if ($user->role === 'superadmin') return back();
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'Anda tidak dapat memblokir akun Anda sendiri.');
+        }
+
         $user->is_approved = !$user->is_approved;
         $user->save();
-        return back();
+
+        $statusLabel = $user->is_approved ? 'diaktifkan' : 'diblokir';
+        ActivityLog::record('toggle_user', 'users', "Akun {$user->full_name} {$statusLabel}", $user);
+
+        return back()->with('success', "Status akses {$user->full_name} berhasil {$statusLabel}.");
     }
 
-    public function delete($id) {
+    public function delete($id)
+    {
         $user = User::findOrFail($id);
-        if ($user->role === 'superadmin') return back();
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        $name = $user->full_name;
         $user->delete();
-        return back();
+
+        ActivityLog::record('delete_user', 'users', "Akun {$name} dihapus oleh Admin");
+
+        return back()->with('success', "Akun {$name} berhasil dihapus.");
     }
 
-    public function role($id) {
+    public function role($id)
+    {
         $user = User::findOrFail($id);
-        if ($user->role === 'superadmin') return back();
-        $user->role = ($user->role === 'admin') ? 'staf' : 'admin';
+        if ($user->id === Auth::id()) {
+            return back()->with('error', 'Anda tidak dapat mengubah role akun Anda sendiri.');
+        }
+
+        $user->role = ($user->role === User::ROLE_ADMIN) ? User::ROLE_STAFF_LOGISTIC : User::ROLE_ADMIN;
+        $user->jabatan = $user->role;
         $user->save();
-        return back();
+
+        ActivityLog::record('toggle_role', 'users', "Role {$user->full_name} diubah menjadi {$user->role}", $user);
+
+        return back()->with('success', "Role {$user->full_name} diubah menjadi " . ($user->isAdmin() ? 'Admin' : 'Staff Logistic') . '.');
     }
 }

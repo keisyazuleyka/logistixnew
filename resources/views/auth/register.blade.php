@@ -84,7 +84,7 @@
                     Ajukan akses ke sistem manajemen gudang LogisTix.
                 </h1>
                 <p class="text-sm text-slate-300 leading-relaxed">
-                    Setiap pendaftaran baru akan ditinjau secara langsung oleh Super Head Admin untuk menjaga keamanan data inventaris perusahaan.
+                    Setiap pendaftaran baru akan ditinjau oleh Admin untuk menjaga keamanan data inventaris perusahaan.
                 </p>
             </div>
 
@@ -206,7 +206,7 @@
                     </div>
                     <h2 class="text-xl font-extrabold text-[#172033] mb-2">Menunggu Persetujuan Admin</h2>
                     <p class="text-sm text-[#64748B] mb-5 leading-relaxed">
-                        Halo <span class="text-[#142B4A] font-bold">{{ session('nama_user') }}</span>, permintaan akses gudang Anda sedang ditinjau oleh Super Head Admin.
+                        Halo <span class="text-[#142B4A] font-bold">{{ session('nama_user') }}</span>, permintaan akses gudang Anda sedang ditinjau oleh Admin.
                     </p>
                     <div class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2 rounded-xl text-xs font-bold mb-4">
                         <span class="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse"></span>
@@ -223,7 +223,7 @@
                     </div>
                     <h2 class="text-xl font-extrabold text-[#172033] mb-2">Akun Disetujui!</h2>
                     <p class="text-sm text-[#64748B] mb-5">
-                        Super Head Admin telah mengaktifkan akun Anda.
+                        Admin telah mengaktifkan akun Anda.
                     </p>
                     <div class="inline-flex items-center gap-2 text-xs font-semibold text-[#2563EB]">
                         <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">

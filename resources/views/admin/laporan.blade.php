@@ -2,110 +2,133 @@
     <x-slot name="header">
         <div>
             <h1 class="text-base sm:text-lg font-bold text-[#172033]">Laporan &amp; Arsip Mutasi</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Filter riwayat transaksi berdasarkan rentang tanggal dan ekspor laporan ke CSV</p>
+            <p class="text-xs text-[#64748B] hidden sm:block">Filter laporan transaksi lengkap dan ekspor ke CSV</p>
         </div>
     </x-slot>
 
     <x-slot name="headerActions">
-        <a href="{{ route('laporan.export', 'stok') }}" class="lx-btn-navy !py-2 !px-3.5 !text-xs">
-            <svg class="w-4 h-4 text-[#38BDF8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
+        <a href="{{ route('laporan.export', array_merge(['type' => 'stok'], request()->query())) }}" class="lx-btn-navy !py-2 !px-3.5 !text-xs">
             Export CSV
         </a>
     </x-slot>
 
     <div class="space-y-6">
-        {{-- Filter & Export Toolbar --}}
-        <div class="lx-card p-5 sm:p-6">
-            <div class="flex flex-col xl:flex-row xl:items-end justify-between gap-4">
-                <form action="{{ route('laporan.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap items-end gap-3 flex-1">
-                    <div class="sm:min-w-[180px]">
-                        <label for="start_date" class="lx-label">Tanggal Mulai</label>
-                        <input id="start_date" type="date" name="start_date" class="lx-input" value="{{ request('start_date') }}">
-                    </div>
+        {{-- Comprehensive Labeled Filter Bar --}}
+        <div x-data="{
+            startDate: @js(request('start_date', '')),
+            endDate: @js(request('end_date', '')),
+            dateError: @js($dateFilter['error'] ?? ''),
+            invalidStart: {{ in_array('start_date', $dateFilter['invalid_fields'] ?? [], true) ? 'true' : 'false' }},
+            invalidEnd: {{ in_array('end_date', $dateFilter['invalid_fields'] ?? [], true) ? 'true' : 'false' }},
+            validateSubmit(e) {
+                this.dateError = ''; this.invalidStart = false; this.invalidEnd = false;
+                if (this.startDate && this.endDate && this.endDate < this.startDate) {
+                    e.preventDefault();
+                    this.dateError = 'Invalid date range. End date cannot be earlier than start date.';
+                    this.invalidStart = true; this.invalidEnd = true;
+                }
+            }
+        }" class="lx-card p-5 sm:p-6">
+            <x-date-range-error :dateFilter="$dateFilter" />
 
-                    <div class="sm:min-w-[180px]">
-                        <label for="end_date" class="lx-label">Tanggal Selesai</label>
-                        <input id="end_date" type="date" name="end_date" class="lx-input" value="{{ request('end_date') }}">
-                    </div>
-
-                    <div class="flex items-center gap-2">
-                        <button type="submit" class="lx-btn-primary">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                            </svg>
-                            Filter
-                        </button>
-
-                        @if(request('start_date') || request('end_date'))
-                            <a href="{{ route('laporan.index') }}" class="lx-btn-secondary">
-                                Reset
-                            </a>
-                        @endif
-                    </div>
-                </form>
-
-                <div class="flex flex-wrap items-center gap-2 pt-2 xl:pt-0 border-t xl:border-t-0 border-[#E2E8F0]">
-                    <a href="{{ route('laporan.export', 'masuk') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">
-                        Unduh CSV Masuk
-                    </a>
-                    <a href="{{ route('laporan.export', 'keluar') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">
-                        Unduh CSV Keluar
-                    </a>
+            <form action="{{ route('laporan.index') }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+                <div>
+                    <label for="lap_start_date" class="lx-label">Start Date</label>
+                    <input id="lap_start_date" type="date" name="start_date" x-model="startDate"
+                           :class="invalidStart ? '!border-[#DC2626] !ring-2 !ring-[#DC2626]/20 !bg-red-50/40' : ''"
+                           class="lx-input">
                 </div>
+
+                <div>
+                    <label for="lap_end_date" class="lx-label">End Date</label>
+                    <input id="lap_end_date" type="date" name="end_date" x-model="endDate"
+                           :class="invalidEnd ? '!border-[#DC2626] !ring-2 !ring-[#DC2626]/20 !bg-red-50/40' : ''"
+                           class="lx-input">
+                </div>
+
+                <div>
+                    <label for="lap_jenis" class="lx-label">Jenis Transaksi</label>
+                    <select id="lap_jenis" name="jenis" class="lx-input">
+                        <option value="">Semua Jenis</option>
+                        <option value="masuk" {{ request('jenis') === 'masuk' ? 'selected' : '' }}>Masuk (Inbound)</option>
+                        <option value="keluar" {{ request('jenis') === 'keluar' ? 'selected' : '' }}>Keluar (Outbound)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="lap_status_transaksi" class="lx-label">Status Transaksi</label>
+                    <select id="lap_status_transaksi" name="status_transaksi" class="lx-input">
+                        <option value="all">Semua Status</option>
+                        @foreach($transactionStatuses as $ts)
+                            <option value="{{ $ts }}" {{ request('status_transaksi') === $ts ? 'selected' : '' }}>{{ ucfirst($ts) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="lap_supplier" class="lx-label">Supplier</label>
+                    <select id="lap_supplier" name="supplier_id" class="lx-input">
+                        <option value="all">Semua Supplier</option>
+                        @foreach($suppliers as $sup)
+                            <option value="{{ $sup->id }}" {{ request('supplier_id') == $sup->id ? 'selected' : '' }}>{{ $sup->nama_supplier }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="lap_item" class="lx-label">Produk</label>
+                    <select id="lap_item" name="item_id" class="lx-input">
+                        <option value="all">Semua Produk</option>
+                        @foreach($items as $it)
+                            <option value="{{ $it->id }}" {{ request('item_id') == $it->id ? 'selected' : '' }}>{{ $it->nama_barang }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label for="lap_delivery_status" class="lx-label">Status Pengiriman</label>
+                    <select id="lap_delivery_status" name="delivery_status" class="lx-input">
+                        <option value="all">Semua Status Pengiriman</option>
+                        @foreach($deliveryStatuses as $ds)
+                            <option value="{{ $ds }}" {{ request('delivery_status') === $ds ? 'selected' : '' }}>{{ $ds }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="submit" class="lx-btn-primary">Filter</button>
+                    <a href="{{ route('laporan.index') }}" class="lx-btn-secondary">Reset Filter</a>
+                </div>
+            </form>
+
+            <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-[#E2E8F0]">
+                <span class="text-xs font-semibold text-[#64748B] mr-1">Ekspor Cepat:</span>
+                <a href="{{ route('laporan.export', array_merge(['type' => 'stok'], request()->query())) }}" class="lx-btn-secondary !py-1.5 !px-3 !text-xs">CSV Semua</a>
+                <a href="{{ route('laporan.export', array_merge(['type' => 'masuk'], request()->query())) }}" class="lx-btn-secondary !py-1.5 !px-3 !text-xs">CSV Masuk</a>
+                <a href="{{ route('laporan.export', array_merge(['type' => 'keluar'], request()->query())) }}" class="lx-btn-secondary !py-1.5 !px-3 !text-xs">CSV Keluar</a>
             </div>
         </div>
 
         {{-- Summary KPI Cards --}}
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="lx-card lx-card-hover p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#64748B]">Total Barang Masuk</span>
-                    <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-[#16A34A] flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-                        </svg>
-                    </div>
-                </div>
-                <div class="text-3xl font-extrabold text-[#16A34A]">{{ number_format($totalMasuk, 0, ',', '.') }}</div>
-                <p class="text-xs text-[#64748B] mt-1">Berdasarkan periode terpilih</p>
+            <div class="lx-card p-5">
+                <span class="text-xs font-bold uppercase tracking-wider text-[#64748B]">Total Barang Masuk</span>
+                <div class="text-3xl font-extrabold text-[#16A34A] mt-2">{{ number_format($totalMasuk, 0, ',', '.') }}</div>
             </div>
-
-            <div class="lx-card lx-card-hover p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#64748B]">Total Barang Keluar</span>
-                    <div class="w-9 h-9 rounded-xl bg-red-500/10 text-[#DC2626] flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
-                        </svg>
-                    </div>
-                </div>
-                <div class="text-3xl font-extrabold text-[#DC2626]">{{ number_format($totalKeluar, 0, ',', '.') }}</div>
-                <p class="text-xs text-[#64748B] mt-1">Berdasarkan periode terpilih</p>
+            <div class="lx-card p-5">
+                <span class="text-xs font-bold uppercase tracking-wider text-[#64748B]">Total Barang Keluar</span>
+                <div class="text-3xl font-extrabold text-[#DC2626] mt-2">{{ number_format($totalKeluar, 0, ',', '.') }}</div>
             </div>
-
-            <div class="lx-card lx-card-hover p-5">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold uppercase tracking-wider text-[#64748B]">Stok Tersisa Saat Ini</span>
-                    <div class="w-9 h-9 rounded-xl bg-[#2563EB]/10 text-[#2563EB] flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                        </svg>
-                    </div>
-                </div>
-                <div class="text-3xl font-extrabold text-[#172033]">{{ number_format($stokTersisa, 0, ',', '.') }}</div>
-                <p class="text-xs text-[#64748B] mt-1">Akumulasi stok gudang aktif</p>
+            <div class="lx-card p-5">
+                <span class="text-xs font-bold uppercase tracking-wider text-[#64748B]">Stok Tersisa Saat Ini</span>
+                <div class="text-3xl font-extrabold text-[#172033] mt-2">{{ number_format($stokTersisa, 0, ',', '.') }}</div>
             </div>
         </div>
 
         {{-- Report Table --}}
         <div class="lx-card overflow-hidden">
-            <div class="p-5 sm:p-6 border-b border-[#E2E8F0] flex items-center justify-between">
-                <div>
-                    <h2 class="text-base font-bold text-[#172033]">Tabel Laporan Pergerakan Stok</h2>
-                    <p class="text-xs text-[#64748B] mt-0.5">Menampilkan {{ $transactions->count() }} baris transaksi</p>
-                </div>
+            <div class="p-5 sm:p-6 border-b border-[#E2E8F0]">
+                <h2 class="text-base font-bold text-[#172033]">Tabel Laporan Pergerakan Stok ({{ $transactions->count() }})</h2>
             </div>
 
             <div class="overflow-x-auto">
@@ -114,49 +137,43 @@
                         <tr>
                             <th class="lx-table-th">Tanggal</th>
                             <th class="lx-table-th">Nama Barang</th>
-                            <th class="lx-table-th">Kategori</th>
+                            <th class="lx-table-th">Supplier</th>
                             <th class="lx-table-th text-right">Masuk</th>
                             <th class="lx-table-th text-right">Keluar</th>
-                            <th class="lx-table-th text-center">Status</th>
+                            <th class="lx-table-th text-center">Status Transaksi</th>
+                            <th class="lx-table-th text-center">Status Pengiriman</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($transactions as $t)
-                            <tr class="hover:bg-[#F5F7FB]/70 transition-colors">
-                                <td class="lx-table-td whitespace-nowrap text-xs font-medium text-[#64748B]">
-                                    {{ $t->created_at->format('d/m/Y') }}
-                                </td>
+                            <tr class="hover:bg-[#F5F7FB]/70">
+                                <td class="lx-table-td whitespace-nowrap text-xs text-[#64748B]">{{ $t->created_at->format('d/m/Y') }}</td>
                                 <td class="lx-table-td font-semibold text-[#172033]">
-                                    {{ $t->item->nama_barang ?? 'Barang Terhapus' }}
+                                    <div>{{ $t->item->nama_barang ?? 'Barang Terhapus' }}</div>
+                                    <div class="text-[11px] text-[#64748B] font-normal">{{ $t->item->kategori ?? '-' }}</div>
                                 </td>
-                                <td class="lx-table-td whitespace-nowrap">
-                                    <span class="lx-badge bg-slate-100 text-[#64748B] border border-slate-200">
-                                        {{ $t->item->kategori ?? '-' }}
-                                    </span>
-                                </td>
+                                <td class="lx-table-td text-xs text-[#64748B]">{{ $t->supplier->nama_supplier ?? '-' }}</td>
                                 @if($t->jenis === 'masuk')
-                                    <td class="lx-table-td text-right font-bold text-[#16A34A]">
-                                        +{{ number_format($t->jumlah, 0, ',', '.') }}
-                                    </td>
+                                    <td class="lx-table-td text-right font-bold text-[#16A34A]">+{{ number_format($t->jumlah, 0, ',', '.') }}</td>
                                     <td class="lx-table-td text-right text-[#64748B]">0</td>
-                                    <td class="lx-table-td text-center whitespace-nowrap">
-                                        <span class="lx-badge bg-emerald-50 text-[#16A34A] border border-emerald-200">Masuk</span>
-                                    </td>
                                 @else
                                     <td class="lx-table-td text-right text-[#64748B]">0</td>
-                                    <td class="lx-table-td text-right font-bold text-[#DC2626]">
-                                        -{{ number_format($t->jumlah, 0, ',', '.') }}
-                                    </td>
-                                    <td class="lx-table-td text-center whitespace-nowrap">
-                                        <span class="lx-badge bg-red-50 text-[#DC2626] border border-red-200">Keluar</span>
-                                    </td>
+                                    <td class="lx-table-td text-right font-bold text-[#DC2626]">-{{ number_format($t->jumlah, 0, ',', '.') }}</td>
                                 @endif
+                                <td class="lx-table-td text-center">
+                                    <span class="lx-badge bg-slate-100 text-[#172033]">{{ ucfirst($t->status_transaksi ?? 'selesai') }}</span>
+                                </td>
+                                <td class="lx-table-td text-center">
+                                    @if($t->jenis === 'keluar' && $t->delivery_status)
+                                        <x-delivery-status-badge :status="$t->delivery_status" />
+                                    @else
+                                        <span class="text-xs text-[#64748B]">-</span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-12 text-center text-sm text-[#64748B]">
-                                    Tidak ada data laporan untuk rentang tanggal ini.
-                                </td>
+                                <td colspan="7" class="px-6 py-12 text-center text-sm text-[#64748B]">Tidak ada data laporan yang sesuai filter.</td>
                             </tr>
                         @endforelse
                     </tbody>

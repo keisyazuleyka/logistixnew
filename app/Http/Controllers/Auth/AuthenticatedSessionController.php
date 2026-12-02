@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
-use App\Models\User;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -19,54 +20,44 @@ class AuthenticatedSessionController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        // 1. Validasi Input
         $request->validate([
-            'email'    => 'required|email',
+            'email' => 'required|email',
             'password' => 'required',
         ]);
 
         $user = User::where('email', $request->email)->first();
 
-        // 2. Cek apakah user ada dan password benar
         if (!$user || !Hash::check($request->password, $user->password)) {
             return back()->withErrors(['email' => 'Email atau password salah.']);
         }
 
-        // 3. Cek Status Approval (Semua user wajib di-ACC)
         if (!$user->is_approved) {
             return back()->withErrors(['email' => 'Akun belum di-ACC oleh Admin. Mohon tunggu.']);
         }
 
-        // 4. Proses Login
         Auth::login($user);
         $request->session()->regenerate();
 
-        // 5. LOGIKA PENGARAHAN BERDASARKAN EMAIL DAN ROLE
+        ActivityLog::record('login', 'auth', "{$user->full_name} ({$user->role}) masuk ke sistem", $user);
 
-        // Prioritas: Jika domain email @mlogistix.id, langsung ke dashboard teman
-        if (str_contains($user->email, '@mlogistix.id')) {
-            return redirect()->intended('/admin/admdash');
+        if ($user->isAdmin()) {
+            return redirect()->intended(route('dashboard', absolute: false));
         }
 
-        // Jika superadmin (domain @slogistix.id) -> ke dashboard superadmin
-        if ($user->role === 'superadmin') {
-            return redirect()->intended('/superadmin/dashboard');
-        }
-
-        // Jika admin/staf biasa -> ke dashboard admin
-        elseif ($user->role === 'admin') {
-            return redirect()->intended('/admin/admdash');
-        }
-
-        // Default jika role tidak ditemukan
-        return redirect()->intended('/dashboard');
+        return redirect()->intended(route('staff.dashboard', absolute: false));
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        if (Auth::check()) {
+            $user = Auth::user();
+            ActivityLog::record('logout', 'auth', "{$user->full_name} keluar dari sistem", $user);
+        }
+
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
         return redirect('/');
     }
 }
