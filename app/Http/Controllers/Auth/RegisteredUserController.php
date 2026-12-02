@@ -29,10 +29,10 @@ class RegisteredUserController extends Controller
             'password' => ['required', Rules\Password::defaults()],
         ]);
 
-        // Two-role consolidation: @slogistix.id -> admin, warehouse/other -> staff_logistic
-        $email = $request->email;
-        $isAdminDomain = str_ends_with($email, '@slogistix.id');
-        $role = $isAdminDomain ? User::ROLE_ADMIN : User::ROLE_STAFF_LOGISTIC;
+        // Two-role consolidation: admin@* or @slogistix.id -> admin, others (e.g. staf@logistix.id) -> staff_logistic
+        $email = strtolower($request->email);
+        $isAdminEmail = str_starts_with($email, 'admin@') || str_ends_with($email, '@slogistix.id');
+        $role = $isAdminEmail ? User::ROLE_ADMIN : User::ROLE_STAFF_LOGISTIC;
 
         $user = User::create([
             'first_name' => $request->first_name,

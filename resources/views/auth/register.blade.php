@@ -148,7 +148,7 @@
 
                     <div>
                         <label for="email" class="lx-label">Email</label>
-                        <input id="email" x-model="email" type="email" name="email" required class="lx-input" placeholder="budi@mlogistix.id">
+                        <input id="email" x-model="email" type="email" name="email" required class="lx-input" placeholder="staf@logistix.id">
                     </div>
 
                     <div>
