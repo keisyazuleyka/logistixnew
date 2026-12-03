@@ -1,12 +1,12 @@
-<x-app-layout title="Update Pengiriman">
+<x-app-layout title="Perbarui Pengiriman">
     <x-slot name="header">
         <div>
             <div class="flex items-center gap-2 text-xs text-[#64748B] mb-0.5">
-                <a href="{{ route('staff.deliveries') }}" class="hover:text-[#2563EB]">Manajemen Pengiriman</a>
+                <a href="{{ route('staff.deliveries') }}" class="hover:text-[#EA580C]">Daftar Pengiriman</a>
                 <span>/</span>
-                <span class="font-semibold text-[#172033]">{{ $transaction->shipment_reference ?? ('TX-' . $transaction->id) }}</span>
+                <span class="font-semibold text-[#1E293B]">{{ $transaction->shipment_reference ?? ('TX-' . $transaction->id) }}</span>
             </div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Update Pengiriman &amp; Bukti Serah Terima</h1>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Perbarui Pengiriman &amp; Bukti Serah Terima</h1>
         </div>
     </x-slot>
 
@@ -29,10 +29,10 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lx-card p-6 lg:col-span-2 space-y-4">
-                <div class="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+                <div class="flex items-center justify-between border-b border-orange-100 pb-4">
                     <div>
-                        <p class="font-mono text-xs text-[#64748B]">{{ $transaction->shipment_reference ?? ('TX-' . $transaction->id) }}</p>
-                        <h2 class="text-lg font-bold text-[#172033]">{{ $transaction->item->nama_barang ?? '-' }} ({{ $transaction->jumlah }} unit)</h2>
+                        <p class="font-mono text-xs font-bold text-[#EA580C]">{{ $transaction->shipment_reference ?? ('TX-' . $transaction->id) }}</p>
+                        <h2 class="text-lg font-bold text-[#1E293B]">{{ $transaction->item->nama_barang ?? '-' }} ({{ $transaction->jumlah }} unit)</h2>
                     </div>
                     <x-delivery-status-badge :status="$transaction->delivery_status" />
                 </div>
@@ -47,30 +47,30 @@
                         <p class="font-semibold">{{ $transaction->delivery_date ? $transaction->delivery_date->format('d/m/Y') : '-' }}</p>
                     </div>
                     <div>
-                        <p class="lx-label">Disiapkan Oleh</p>
+                        <p class="lx-label">Dicatat Oleh</p>
                         <p class="font-semibold">{{ $transaction->user->full_name ?? 'Sistem' }}</p>
                     </div>
                     <div>
-                        <p class="lx-label">Picking &amp; Packing</p>
-                        <p class="text-xs text-[#172033]">
-                            Pick: {{ $transaction->picker->full_name ?? 'Belum' }} |
-                            Pack: {{ $transaction->packer->full_name ?? 'Belum' }}
+                        <p class="lx-label">Penyiapan &amp; Pengemasan</p>
+                        <p class="text-xs text-[#1E293B]">
+                            Disiapkan: {{ $transaction->picker->full_name ?? 'Belum' }} •
+                            Dikemas: {{ $transaction->packer->full_name ?? 'Belum' }}
                         </p>
                     </div>
                     <div class="sm:col-span-2">
-                        <p class="lx-label">Bukti Pengiriman (Proof of Delivery)</p>
-                        <p class="text-xs font-semibold text-[#2563EB]">{{ $transaction->proof_of_delivery ?: 'Belum diunggah' }}</p>
+                        <p class="lx-label">Bukti Serah Terima</p>
+                        <p class="text-xs font-semibold text-[#EA580C]">{{ $transaction->proof_of_delivery ?: 'Belum diunggah' }}</p>
                     </div>
                 </div>
             </div>
 
             <div class="lx-card p-6">
-                <h3 class="text-base font-bold text-[#172033] mb-4">Perbarui Status Pengiriman</h3>
+                <h3 class="text-base font-bold text-[#1E293B] mb-4">Ubah Status Pengiriman</h3>
                 <form action="{{ route('staff.deliveries.update', $transaction) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
 
                     <div>
-                        <label class="lx-label">Nama Petugas Pengirim (Kurir)</label>
+                        <label class="lx-label">Nama Kurir Pengirim</label>
                         <input type="text" name="delivery_personnel_name" class="lx-input" value="{{ old('delivery_personnel_name', $transaction->delivery_personnel_name) }}" required>
                     </div>
 
@@ -78,7 +78,7 @@
                         <label class="lx-label">Status Pengiriman</label>
                         <select name="delivery_status" class="lx-input" required>
                             @foreach($deliveryStatuses as $ds)
-                                <option value="{{ $ds }}" {{ $transaction->delivery_status === $ds ? 'selected' : '' }}>{{ $ds }}</option>
+                                <option value="{{ $ds }}" {{ $transaction->delivery_status === $ds ? 'selected' : '' }}>{{ $ds === 'Menunggu Picking' ? 'Menunggu Disiapkan' : ($ds === 'Picking' ? 'Disiapkan' : ($ds === 'Packing' ? 'Dikemas' : $ds)) }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -89,32 +89,32 @@
                     </div>
 
                     <div>
-                        <label class="lx-label">Referensi / Penerima Bukti Serah Terima</label>
+                        <label class="lx-label">Keterangan / Nama Penerima</label>
                         <input type="text" name="proof_of_delivery" class="lx-input" value="{{ old('proof_of_delivery', $transaction->proof_of_delivery) }}" placeholder="Contoh: Diterima oleh Budi / Resi #123">
                     </div>
 
                     <div>
-                        <label class="lx-label">Upload File Bukti (Opsional: JPG/PNG/PDF)</label>
+                        <label class="lx-label">Unggah Berkas Bukti (Opsional: JPG/PNG/PDF)</label>
                         <input type="file" name="proof_file" class="text-xs text-[#64748B] w-full">
                     </div>
 
-                    <button type="submit" class="lx-btn-primary w-full">Simpan Update Pengiriman</button>
+                    <button type="submit" class="lx-btn-primary w-full">Simpan Perubahan</button>
                 </form>
             </div>
         </div>
 
         <div class="lx-card p-6">
-            <h3 class="text-base font-bold text-[#172033] mb-4">Riwayat Status Pengiriman</h3>
+            <h3 class="text-base font-bold text-[#1E293B] mb-4">Riwayat Status Pengiriman</h3>
             <div class="space-y-4">
                 @forelse($transaction->deliveryHistories as $h)
-                    <div class="flex items-start gap-4 pb-4 border-b border-[#E2E8F0] last:border-0 last:pb-0">
-                        <div class="w-2.5 h-2.5 rounded-full bg-[#2563EB] mt-1.5 shrink-0"></div>
+                    <div class="flex items-start gap-4 pb-4 border-b border-slate-100 last:border-0 last:pb-0">
+                        <div class="w-2.5 h-2.5 rounded-full bg-[#EA580C] mt-1.5 shrink-0"></div>
                         <div class="flex-1">
                             <div class="flex items-center justify-between gap-2">
                                 <x-delivery-status-badge :status="$h->status" />
-                                <span class="text-xs text-[#64748B]">{{ $h->created_at->format('d M Y, H:i') }}</span>
+                                <span class="text-xs text-[#64748B]">{{ $h->created_at->translatedFormat('d M Y, H:i') }}</span>
                             </div>
-                            <p class="text-sm text-[#172033] mt-1">{{ $h->notes ?: '-' }}</p>
+                            <p class="text-sm text-[#1E293B] mt-1">{{ $h->notes ?: '-' }}</p>
                             <p class="text-xs text-[#64748B] mt-0.5">Oleh: {{ $h->updater->full_name ?? 'Sistem' }} • Kurir: {{ $h->delivery_personnel_name ?: '-' }}</p>
                         </div>
                     </div>
@@ -125,4 +125,3 @@
         </div>
     </div>
 </x-app-layout>
-

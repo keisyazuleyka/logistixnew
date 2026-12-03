@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Daftar — LogisTix</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logistix-icon.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,7 +13,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="font-sans antialiased bg-[#F5F7FB] text-[#172033] min-h-screen">
+<body class="font-sans antialiased bg-[#FFFBF7] text-[#1E293B] min-h-screen">
     <div x-data="{
         isLeaving: false,
         showModal: {{ session('menunggu_acc') ? 'true' : 'false' }},
@@ -55,75 +56,60 @@
         }
     }" class="min-h-screen flex flex-col lg:flex-row relative">
 
-        {{-- Left Brand Panel --}}
-        <div class="hidden lg:flex lg:w-[44%] xl:w-[42%] bg-[#142B4A] text-white relative overflow-hidden flex-col justify-between p-10 xl:p-12">
-            <img src="https://images.unsplash.com/photo-1578575437130-527eed3abbec?q=80&w=1200&auto=format&fit=crop"
-                 alt="Pelabuhan Logistik"
-                 class="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-luminosity">
-            <div class="absolute inset-0 bg-gradient-to-br from-[#142B4A]/95 via-[#142B4A]/85 to-[#2563EB]/40"></div>
+        {{-- Panel Kiri --}}
+        <div class="hidden lg:flex lg:w-[44%] xl:w-[42%] bg-gradient-to-br from-[#EA580C] via-[#F97316] to-[#FB923C] text-white relative overflow-hidden flex-col justify-between p-10 xl:p-12">
+            <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-white/10"></div>
+            <div class="absolute -bottom-20 -left-20 w-64 h-64 rounded-full bg-white/10"></div>
 
             <div class="relative z-10 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-[#2563EB] flex items-center justify-center shadow-lg ring-1 ring-white/20">
-                    <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                    </svg>
-                </div>
-                <div>
-                    <div class="text-2xl font-extrabold tracking-tight leading-none">
-                        Logis<span class="text-[#38BDF8]">Tix</span>
-                    </div>
-                    <p class="text-[11px] text-slate-300 uppercase tracking-widest mt-0.5">Enterprise Logistics</p>
+                <div class="inline-flex items-center px-4 py-2.5 rounded-2xl bg-white shadow-lg">
+                    <img src="{{ asset('images/logistix-logo.png') }}" alt="LOGISTIX" class="h-9 w-auto object-contain">
                 </div>
             </div>
 
             <div class="relative z-10 max-w-md space-y-5">
-                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-[#38BDF8]">
-                    Onboarding Staf &amp; Admin
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold text-white">
+                    Pendaftaran Akun Staff Gudang
                 </span>
                 <h1 class="text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight">
                     Ajukan akses ke sistem manajemen gudang LogisTix.
                 </h1>
-                <p class="text-sm text-slate-300 leading-relaxed">
-                    Setiap pendaftaran baru akan ditinjau oleh Admin untuk menjaga keamanan data inventaris perusahaan.
+                <p class="text-sm text-orange-50 leading-relaxed">
+                    Setiap pendaftaran baru akan diperiksa dan disetujui terlebih dahulu oleh Admin demi keamanan data gudang.
                 </p>
             </div>
 
-            <div class="relative z-10 text-xs text-slate-400">
-                &copy; {{ date('Y') }} LogisTix Platform. Sistem Manajemen Gudang Terpadu.
+            <div class="relative z-10 text-xs text-orange-100">
+                &copy; {{ date('Y') }} LogisTix. Sistem Manajemen Gudang.
             </div>
         </div>
 
-        {{-- Right Form Panel --}}
-        <div class="flex-1 flex items-center justify-center p-6 sm:p-10 bg-white lg:bg-[#F5F7FB]" x-show="!showModal">
+        {{-- Panel Form Kanan --}}
+        <div class="flex-1 flex items-center justify-center p-6 sm:p-10 bg-white lg:bg-[#FFFBF7]" x-show="!showModal">
             <div :class="isLeaving ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'"
-                 class="w-full max-w-[500px] bg-white lg:rounded-2xl lg:border lg:border-[#E2E8F0] lg:shadow-card p-2 sm:p-8 transition-all duration-200">
+                 class="w-full max-w-[480px] bg-white lg:rounded-2xl lg:border lg:border-orange-100 lg:shadow-card p-2 sm:p-8 transition-all duration-200">
 
-                {{-- Mobile Brand Header --}}
-                <div class="flex lg:hidden items-center gap-2.5 mb-6">
-                    <div class="w-9 h-9 rounded-xl bg-[#142B4A] flex items-center justify-center">
-                        <svg class="w-5 h-5 text-[#38BDF8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                        </svg>
-                    </div>
-                    <span class="text-xl font-extrabold text-[#142B4A]">Logis<span class="text-[#2563EB]">Tix</span></span>
+                {{-- Brand Mobile --}}
+                <div class="flex lg:hidden items-center mb-6">
+                    <img src="{{ asset('images/logistix-logo.png') }}" alt="LOGISTIX" class="h-9 w-auto object-contain">
                 </div>
 
-                {{-- Tabs --}}
-                <div class="grid grid-cols-2 p-1 rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] mb-6">
+                {{-- Tab Masuk / Daftar --}}
+                <div class="grid grid-cols-2 p-1 rounded-xl bg-[#FFF7ED] border border-orange-100 mb-6">
                     <a href="{{ route('login') }}"
                        @click.prevent="isLeaving = true; setTimeout(() => window.location.href = '{{ route('login') }}', 200)"
-                       class="text-center py-2.5 rounded-lg text-sm font-semibold text-[#64748B] hover:text-[#172033] transition">
+                       class="text-center py-2.5 rounded-lg text-sm font-semibold text-[#64748B] hover:text-[#EA580C] transition">
                         Masuk
                     </a>
                     <a href="{{ route('register') }}"
-                       class="text-center py-2.5 rounded-lg text-sm font-bold bg-white text-[#142B4A] shadow-xs">
+                       class="text-center py-2.5 rounded-lg text-sm font-bold bg-[#EA580C] text-white shadow-xs">
                         Daftar
                     </a>
                 </div>
 
                 <div class="mb-6">
-                    <h2 class="text-2xl font-extrabold text-[#172033] tracking-tight">Buat Akun Staff</h2>
-                    <p class="text-sm text-[#64748B] mt-1">Lengkapi identitas untuk pengajuan akses gudang</p>
+                    <h2 class="text-2xl font-extrabold text-[#1E293B] tracking-tight">Buat Akun Staff</h2>
+                    <p class="text-sm text-[#64748B] mt-1">Isi data diri Anda untuk mengajukan akses gudang</p>
                 </div>
 
                 @if ($errors->any())
@@ -147,23 +133,23 @@
                     </div>
 
                     <div>
-                        <label for="email" class="lx-label">Email</label>
+                        <label for="email" class="lx-label">Alamat Email</label>
                         <input id="email" x-model="email" type="email" name="email" required class="lx-input" placeholder="staf@logistix">
                     </div>
 
                     <div>
-                        <label for="phone" class="lx-label">No. Telepon</label>
+                        <label for="phone" class="lx-label">Nomor HP</label>
                         <input id="phone" x-model="phone" type="text" name="phone" required class="lx-input" placeholder="081234567890">
                     </div>
 
                     <div>
-                        <label for="password" class="lx-label">Password</label>
+                        <label for="password" class="lx-label">Kata Sandi</label>
                         <div class="relative">
                             <input id="password" x-model="password" :type="showPassword ? 'text' : 'password'" name="password" required
-                                   class="lx-input !pr-11 font-mono" placeholder="Min. 8 karakter + angka">
+                                   class="lx-input !pr-11 font-mono" placeholder="Minimal 8 karakter huruf dan angka">
                             <button type="button" @click="showPassword = !showPassword"
-                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#172033] p-1"
-                                    aria-label="Tampilkan Password">
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#EA580C] p-1"
+                                    aria-label="Tampilkan Kata Sandi">
                                 <svg x-show="!showPassword" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
@@ -175,7 +161,7 @@
                         </div>
 
                         <div class="mt-2.5" x-show="password.length > 0" x-cloak x-transition>
-                            <div class="flex h-1.5 w-full bg-[#E2E8F0] rounded-full overflow-hidden">
+                            <div class="flex h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
                                 <div class="h-full transition-all duration-300"
                                      :class="passwordStrengthScore == 1 ? 'w-1/3 bg-[#DC2626]' : (passwordStrengthScore == 2 ? 'w-2/3 bg-[#F59E0B]' : 'w-full bg-[#16A34A]')"></div>
                             </div>
@@ -195,22 +181,22 @@
             </div>
         </div>
 
-        {{-- Waiting for Admin Approval Modal --}}
-        <div x-show="showModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#142B4A]/70 backdrop-blur-sm">
-            <div class="bg-white rounded-2xl p-7 sm:p-8 max-w-[420px] w-full text-center shadow-2xl border border-[#E2E8F0] transition-all duration-300"
-                 :class="isApproved ? 'border-t-4 border-t-[#16A34A]' : 'border-t-4 border-t-[#F59E0B]'">
+        {{-- Modal Menunggu Persetujuan Admin --}}
+        <div x-show="showModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+            <div class="bg-white rounded-2xl p-7 sm:p-8 max-w-[420px] w-full text-center shadow-2xl border border-orange-100 transition-all duration-300"
+                 :class="isApproved ? 'border-t-4 border-t-[#16A34A]' : 'border-t-4 border-t-[#EA580C]'">
 
                 <div x-show="!isApproved" x-transition.opacity>
-                    <div class="w-14 h-14 mx-auto mb-5 rounded-2xl bg-amber-50 flex items-center justify-center">
-                        <div class="w-8 h-8 rounded-full border-3 border-amber-200 border-t-[#F59E0B] animate-spin"></div>
+                    <div class="w-14 h-14 mx-auto mb-5 rounded-2xl bg-orange-50 flex items-center justify-center">
+                        <div class="w-8 h-8 rounded-full border-3 border-orange-200 border-t-[#EA580C] animate-spin"></div>
                     </div>
-                    <h2 class="text-xl font-extrabold text-[#172033] mb-2">Menunggu Persetujuan Admin</h2>
+                    <h2 class="text-xl font-extrabold text-[#1E293B] mb-2">Menunggu Persetujuan Admin</h2>
                     <p class="text-sm text-[#64748B] mb-5 leading-relaxed">
-                        Halo <span class="text-[#142B4A] font-bold">{{ session('nama_user') }}</span>, permintaan akses gudang Anda sedang ditinjau oleh Admin.
+                        Halo <span class="text-[#EA580C] font-bold">{{ session('nama_user') }}</span>, permintaan akses gudang Anda sedang ditinjau oleh Admin.
                     </p>
-                    <div class="inline-flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-800 px-4 py-2 rounded-xl text-xs font-bold mb-4">
-                        <span class="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse"></span>
-                        Status: Menunggu ACC Admin
+                    <div class="inline-flex items-center gap-2 bg-orange-50 border border-orange-200 text-[#C2410C] px-4 py-2 rounded-xl text-xs font-bold mb-4">
+                        <span class="w-2 h-2 rounded-full bg-[#EA580C] animate-pulse"></span>
+                        Status: Menunggu Persetujuan Admin
                     </div>
                     <p class="text-[#64748B] text-[11px]">Halaman ini akan otomatis beralih setelah akun Anda disetujui.</p>
                 </div>
@@ -221,16 +207,16 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                         </svg>
                     </div>
-                    <h2 class="text-xl font-extrabold text-[#172033] mb-2">Akun Disetujui!</h2>
+                    <h2 class="text-xl font-extrabold text-[#1E293B] mb-2">Akun Disetujui!</h2>
                     <p class="text-sm text-[#64748B] mb-5">
                         Admin telah mengaktifkan akun Anda.
                     </p>
-                    <div class="inline-flex items-center gap-2 text-xs font-semibold text-[#2563EB]">
+                    <div class="inline-flex items-center gap-2 text-xs font-semibold text-[#EA580C]">
                         <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                         </svg>
-                        Mengalihkan ke halaman login...
+                        Mengalihkan ke halaman masuk...
                     </div>
                 </div>
             </div>

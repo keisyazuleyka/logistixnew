@@ -1,16 +1,16 @@
-<x-app-layout title="Manajemen Supplier">
+<x-app-layout title="Data Supplier">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Manajemen Supplier &amp; Class Supplier</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Kelola mitra pemasok, klasifikasi Class Supplier, kontak, dan riwayat transaksi</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Data Supplier &amp; Kelas Supplier</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Kelola daftar pemasok, kelas prioritas, kontak, dan riwayat pengiriman barang</p>
         </div>
     </x-slot>
 
     <x-slot name="headerActions">
-        <a href="{{ route('admin.supplier-classes.index') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">Kelola Class Supplier</a>
+        <a href="{{ route('admin.supplier-classes.index') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">Kelola Kelas Supplier</a>
     </x-slot>
 
-    <div x-data="{ deleteModalOpen: false, deleteAction: '', deleteName: '' }" class="space-y-6">
+    <div x-data="{ showAddForm: {{ $errors->any() ? 'true' : 'false' }}, deleteModalOpen: false, deleteAction: '', deleteName: '' }" class="space-y-6">
         @if(session('success'))
             <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-[#16A34A]">{{ session('success') }}</div>
         @endif
@@ -21,16 +21,25 @@
             </div>
         @endif
 
-        <div class="lx-card p-5 sm:p-6">
-            <h2 class="text-base font-bold text-[#172033] mb-4">Tambah Supplier Baru</h2>
-            <form action="{{ route('suppliers.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+        <div class="lx-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-[#1E293B]">Tambah Supplier Baru</h2>
+                    <p class="text-xs text-[#64748B]">Klik tombol untuk membuka formulir pendaftaran pemasok</p>
+                </div>
+                <button type="button" @click="showAddForm = !showAddForm" class="lx-btn-primary">
+                    <span x-text="showAddForm ? 'Tutup Formulir' : '+ Tambah Supplier'"></span>
+                </button>
+            </div>
+
+            <form x-show="showAddForm" x-cloak action="{{ route('suppliers.store') }}" method="POST" class="mt-5 pt-5 border-t border-orange-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 @csrf
                 <div>
                     <label for="nama_supplier" class="lx-label">Nama Supplier</label>
                     <input id="nama_supplier" type="text" name="nama_supplier" value="{{ old('nama_supplier') }}" class="lx-input" required>
                 </div>
                 <div>
-                    <label for="supplier_class_id" class="lx-label">Class Supplier</label>
+                    <label for="supplier_class_id" class="lx-label">Kelas Supplier</label>
                     <select id="supplier_class_id" name="supplier_class_id" class="lx-input" required>
                         @foreach($supplierClasses as $sc)
                             <option value="{{ $sc->id }}" {{ old('supplier_class_id') == $sc->id ? 'selected' : '' }}>{{ $sc->name }}</option>
@@ -38,11 +47,11 @@
                     </select>
                 </div>
                 <div>
-                    <label for="kontak_person" class="lx-label">Kontak Person</label>
+                    <label for="kontak_person" class="lx-label">Nama Kontak / PIC</label>
                     <input id="kontak_person" type="text" name="kontak_person" value="{{ old('kontak_person') }}" class="lx-input">
                 </div>
                 <div>
-                    <label for="telepon" class="lx-label">No. Telepon</label>
+                    <label for="telepon" class="lx-label">Nomor Telepon</label>
                     <input id="telepon" type="text" name="telepon" value="{{ old('telepon') }}" class="lx-input">
                 </div>
                 <div>
@@ -73,9 +82,9 @@
                     <input id="filter_sup_q" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="Nama, kode, atau PIC...">
                 </div>
                 <div>
-                    <label for="filter_class" class="lx-label">Class Supplier</label>
+                    <label for="filter_class" class="lx-label">Kelas Supplier</label>
                     <select id="filter_class" name="supplier_class_id" class="lx-input">
-                        <option value="all">Semua Class Supplier</option>
+                        <option value="all">Semua Kelas Supplier</option>
                         @foreach($supplierClasses as $sc)
                             <option value="{{ $sc->id }}" {{ request('supplier_class_id') == $sc->id ? 'selected' : '' }}>{{ $sc->name }}</option>
                         @endforeach
@@ -90,8 +99,8 @@
                     </select>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="lx-btn-primary">Filter</button>
-                    <a href="{{ route('suppliers.index') }}" class="lx-btn-secondary">Reset Filter</a>
+                    <button type="submit" class="lx-btn-primary">Terapkan</button>
+                    <a href="{{ route('suppliers.index') }}" class="lx-btn-secondary">Reset</a>
                 </div>
             </form>
         </div>
@@ -103,7 +112,7 @@
                         <tr>
                             <th class="lx-table-th">Kode</th>
                             <th class="lx-table-th">Nama Supplier</th>
-                            <th class="lx-table-th">Class Supplier</th>
+                            <th class="lx-table-th">Kelas Supplier</th>
                             <th class="lx-table-th">Kontak</th>
                             <th class="lx-table-th text-center">Transaksi</th>
                             <th class="lx-table-th text-center">Status</th>
@@ -112,17 +121,17 @@
                     </thead>
                     <tbody>
                         @forelse($suppliers as $s)
-                            <tr class="hover:bg-[#F5F7FB]/70">
-                                <td class="lx-table-td font-mono text-xs font-bold">{{ $s->kode_supplier }}</td>
+                            <tr class="hover:bg-[#FFF7ED]/50">
+                                <td class="lx-table-td font-mono text-xs font-bold text-[#EA580C]">{{ $s->kode_supplier }}</td>
                                 <td class="lx-table-td">
-                                    <div class="font-semibold text-[#172033]">{{ $s->nama_supplier }}</div>
+                                    <div class="font-semibold text-[#1E293B]">{{ $s->nama_supplier }}</div>
                                     <div class="text-xs text-[#64748B]">{{ $s->alamat ?: '-' }}</div>
                                 </td>
                                 <td class="lx-table-td">
-                                    <span class="lx-badge bg-blue-50 text-[#2563EB] border border-blue-200">{{ $s->class_name }}</span>
+                                    <span class="lx-badge bg-orange-50 text-[#C2410C] border border-orange-200">{{ $s->class_name }}</span>
                                 </td>
                                 <td class="lx-table-td text-xs text-[#64748B]">
-                                    <div class="font-medium text-[#172033]">{{ $s->kontak_person ?: '-' }}</div>
+                                    <div class="font-medium text-[#1E293B]">{{ $s->kontak_person ?: '-' }}</div>
                                     <div>{{ $s->telepon ?: '-' }} {{ $s->email ? '• ' . $s->email : '' }}</div>
                                 </td>
                                 <td class="lx-table-td text-center font-bold">{{ $s->transactions_count }}</td>
@@ -131,8 +140,8 @@
                                 </td>
                                 <td class="lx-table-td text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-2">
-                                        <a href="{{ route('suppliers.show', $s) }}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#E2E8F0] bg-white text-[#142B4A] hover:bg-slate-50">Detail</a>
-                                        <a href="{{ route('suppliers.edit', $s) }}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#E2E8F0] bg-white text-[#2563EB] hover:bg-blue-50">Edit</a>
+                                        <a href="{{ route('suppliers.show', $s) }}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-[#1E293B] hover:bg-slate-50">Lihat</a>
+                                        <a href="{{ route('suppliers.edit', $s) }}" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-orange-200 bg-white text-[#EA580C] hover:bg-orange-50">Ubah</a>
                                         <button type="button"
                                                 @click="deleteAction = @js(route('suppliers.destroy', $s)); deleteName = @js($s->nama_supplier); deleteModalOpen = true"
                                                 class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-red-200 bg-white text-[#DC2626] hover:bg-red-50">Hapus</button>
@@ -146,14 +155,14 @@
                 </table>
             </div>
             @if($suppliers->hasPages())
-                <div class="p-4 border-t border-[#E2E8F0]">{{ $suppliers->links() }}</div>
+                <div class="p-4 border-t border-orange-100">{{ $suppliers->links() }}</div>
             @endif
         </div>
 
-        <div x-show="deleteModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#142B4A]/60 backdrop-blur-xs">
-            <div @click.outside="deleteModalOpen = false" class="bg-white rounded-2xl border border-[#E2E8F0] shadow-xl max-w-md w-full p-6">
-                <h4 class="text-base font-bold text-[#172033]">Hapus Supplier?</h4>
-                <p class="text-sm text-[#64748B] mt-1">Hapus supplier <span class="font-semibold text-[#172033]" x-text="deleteName"></span>?</p>
+        <div x-show="deleteModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+            <div @click.outside="deleteModalOpen = false" class="bg-white rounded-2xl border border-orange-100 shadow-xl max-w-md w-full p-6">
+                <h4 class="text-base font-bold text-[#1E293B]">Hapus Supplier?</h4>
+                <p class="text-sm text-[#64748B] mt-1">Yakin ingin menghapus supplier <span class="font-semibold text-[#1E293B]" x-text="deleteName"></span>?</p>
                 <div class="mt-6 flex justify-end gap-2">
                     <button type="button" @click="deleteModalOpen = false" class="lx-btn-secondary !py-2">Batal</button>
                     <form :action="deleteAction" method="POST">

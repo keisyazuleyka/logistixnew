@@ -1,8 +1,8 @@
 <x-app-layout title="Penyesuaian Stok">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Persetujuan Stock Adjustment</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Stok produk hanya berubah setelah Admin menyetujui pengajuan</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Persetujuan Penyesuaian Stok</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Stok barang hanya berubah setelah Admin menyetujui pengajuan cek fisik</p>
         </div>
     </x-slot>
 
@@ -21,7 +21,7 @@
                 this.dateError = ''; this.invalidStart = false; this.invalidEnd = false;
                 if (this.startDate && this.endDate && this.endDate < this.startDate) {
                     e.preventDefault();
-                    this.dateError = 'Invalid date range. End date cannot be earlier than start date.';
+                    this.dateError = '{{ \App\Support\DateRangeFilter::INVALID_RANGE_MESSAGE }}';
                     this.invalidStart = true; this.invalidEnd = true;
                 }
             }
@@ -30,34 +30,34 @@
 
             <form action="{{ route('admin.adjustments.index') }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
                 <div>
-                    <label for="adj_start" class="lx-label">Start Date</label>
+                    <label for="adj_start" class="lx-label">Dari Tanggal</label>
                     <input id="adj_start" type="date" name="start_date" x-model="startDate" :class="invalidStart ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="adj_end" class="lx-label">End Date</label>
+                    <label for="adj_end" class="lx-label">Sampai Tanggal</label>
                     <input id="adj_end" type="date" name="end_date" x-model="endDate" :class="invalidEnd ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
                     <label for="adj_status" class="lx-label">Status Pengajuan</label>
                     <select id="adj_status" name="status" class="lx-input">
                         <option value="">Semua Status</option>
-                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
-                        <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Approved</option>
-                        <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
+                        <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Menunggu</option>
+                        <option value="approved" {{ request('status') === 'approved' ? 'selected' : '' }}>Disetujui</option>
+                        <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Ditolak</option>
                     </select>
                 </div>
                 <div>
-                    <label for="adj_item" class="lx-label">Produk</label>
+                    <label for="adj_item" class="lx-label">Barang</label>
                     <select id="adj_item" name="item_id" class="lx-input">
-                        <option value="all">Semua Produk</option>
+                        <option value="all">Semua Barang</option>
                         @foreach($items as $it)
                             <option value="{{ $it->id }}" {{ request('item_id') == $it->id ? 'selected' : '' }}>{{ $it->nama_barang }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="lx-btn-primary">Filter</button>
-                    <a href="{{ route('admin.adjustments.index') }}" class="lx-btn-secondary">Reset Filter</a>
+                    <button type="submit" class="lx-btn-primary">Terapkan</button>
+                    <a href="{{ route('admin.adjustments.index') }}" class="lx-btn-secondary">Reset</a>
                 </div>
             </form>
         </div>
@@ -68,19 +68,19 @@
                     <thead>
                         <tr>
                             <th class="lx-table-th">Tanggal</th>
-                            <th class="lx-table-th">Produk</th>
-                            <th class="lx-table-th">Pengaju (Staff)</th>
+                            <th class="lx-table-th">Barang</th>
+                            <th class="lx-table-th">Diajukan Oleh</th>
                             <th class="lx-table-th text-center">Sistem → Fisik</th>
                             <th class="lx-table-th">Alasan</th>
                             <th class="lx-table-th text-center">Status</th>
-                            <th class="lx-table-th text-right">Keputusan Admin</th>
+                            <th class="lx-table-th text-right">Keputusan</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($adjustments as $adj)
-                            <tr class="hover:bg-[#F5F7FB]/70">
+                            <tr class="hover:bg-[#FFF7ED]/50">
                                 <td class="lx-table-td text-xs text-[#64748B]">{{ $adj->created_at->format('d/m/Y H:i') }}</td>
-                                <td class="lx-table-td font-semibold">{{ $adj->item->nama_barang ?? '-' }}</td>
+                                <td class="lx-table-td font-semibold text-[#1E293B]">{{ $adj->item->nama_barang ?? '-' }}</td>
                                 <td class="lx-table-td text-xs">{{ $adj->requester->full_name ?? '-' }}</td>
                                 <td class="lx-table-td text-center text-xs">
                                     <span>{{ $adj->stok_sistem }}</span> → <span class="font-bold">{{ $adj->stok_fisik }}</span>
@@ -91,16 +91,16 @@
                                 <td class="lx-table-td text-xs text-[#64748B]">
                                     <div>{{ $adj->alasan }}</div>
                                     @if($adj->admin_notes)
-                                        <div class="text-[11px] text-[#142B4A] mt-0.5">Catatan Admin: {{ $adj->admin_notes }}</div>
+                                        <div class="text-[11px] text-[#EA580C] mt-0.5">Catatan Admin: {{ $adj->admin_notes }}</div>
                                     @endif
                                 </td>
                                 <td class="lx-table-td text-center">
                                     @if($adj->status === 'approved')
-                                        <span class="lx-badge bg-emerald-50 text-[#16A34A] border border-emerald-200">APPROVED</span>
+                                        <span class="lx-badge bg-emerald-50 text-[#16A34A] border border-emerald-200">DISETUJUI</span>
                                     @elseif($adj->status === 'rejected')
-                                        <span class="lx-badge bg-red-50 text-[#DC2626] border border-red-200">REJECTED</span>
+                                        <span class="lx-badge bg-red-50 text-[#DC2626] border border-red-200">DITOLAK</span>
                                     @else
-                                        <span class="lx-badge bg-amber-50 text-amber-700 border border-amber-200">PENDING</span>
+                                        <span class="lx-badge bg-orange-50 text-[#EA580C] border border-orange-200">MENUNGGU</span>
                                     @endif
                                 </td>
                                 <td class="lx-table-td text-right">
@@ -108,13 +108,13 @@
                                         <div class="flex flex-col sm:flex-row items-end justify-end gap-2">
                                             <form action="{{ route('admin.adjustments.approve', $adj) }}" method="POST" class="flex items-center gap-1">
                                                 @csrf
-                                                <input type="text" name="admin_notes" class="lx-input !py-1 !px-2 !text-xs w-32" placeholder="Catatan (ops)">
-                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#16A34A] text-white hover:bg-green-700">Approve</button>
+                                                <input type="text" name="admin_notes" class="lx-input !py-1 !px-2 !text-xs w-28" placeholder="Catatan (ops)">
+                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#16A34A] text-white hover:bg-green-700">Setujui</button>
                                             </form>
                                             <form action="{{ route('admin.adjustments.reject', $adj) }}" method="POST" class="flex items-center gap-1">
                                                 @csrf
-                                                <input type="text" name="admin_notes" class="lx-input !py-1 !px-2 !text-xs w-32" placeholder="Alasan tolak">
-                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 text-[#DC2626] hover:bg-red-50">Reject</button>
+                                                <input type="text" name="admin_notes" class="lx-input !py-1 !px-2 !text-xs w-28" placeholder="Alasan tolak">
+                                                <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 text-[#DC2626] hover:bg-red-50">Tolak</button>
                                             </form>
                                         </div>
                                     @else
@@ -129,7 +129,7 @@
                 </table>
             </div>
             @if($adjustments->hasPages())
-                <div class="p-4 border-t border-[#E2E8F0]">{{ $adjustments->links() }}</div>
+                <div class="p-4 border-t border-orange-100">{{ $adjustments->links() }}</div>
             @endif
         </div>
     </div>

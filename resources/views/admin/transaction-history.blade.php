@@ -1,8 +1,8 @@
-<x-app-layout title="Riwayat Transaksi Otomatis">
+<x-app-layout title="Riwayat Transaksi">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Riwayat Transaksi Gudang (Audit Stok)</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Catatan otomatis setiap mutasi stok beserta kode transaksi, stok sebelum/sesudah, dan petugas</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Riwayat Transaksi Gudang</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Catatan otomatis setiap perubahan stok beserta kode, jumlah sebelum/sesudah, dan petugas</p>
         </div>
     </x-slot>
 
@@ -17,7 +17,7 @@
                 this.dateError = ''; this.invalidStart = false; this.invalidEnd = false;
                 if (this.startDate && this.endDate && this.endDate < this.startDate) {
                     e.preventDefault();
-                    this.dateError = 'Invalid date range. End date cannot be earlier than start date.';
+                    this.dateError = '{{ \App\Support\DateRangeFilter::INVALID_RANGE_MESSAGE }}';
                     this.invalidStart = true; this.invalidEnd = true;
                 }
             }
@@ -26,30 +26,30 @@
 
             <form action="{{ route('admin.transactions.history') }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 <div>
-                    <label for="th_q" class="lx-label">Cari Kode Transaksi / Produk / Kurir</label>
+                    <label for="th_q" class="lx-label">Cari Kode / Barang / Kurir</label>
                     <input id="th_q" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="IN-2026... / OUT-2026...">
                 </div>
                 <div>
-                    <label for="th_start" class="lx-label">Start Date</label>
+                    <label for="th_start" class="lx-label">Dari Tanggal</label>
                     <input id="th_start" type="date" name="start_date" x-model="startDate" :class="invalidStart ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="th_end" class="lx-label">End Date</label>
+                    <label for="th_end" class="lx-label">Sampai Tanggal</label>
                     <input id="th_end" type="date" name="end_date" x-model="endDate" :class="invalidEnd ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="th_type" class="lx-label">Tipe Transaksi</label>
+                    <label for="th_type" class="lx-label">Jenis Transaksi</label>
                     <select id="th_type" name="transaction_type" class="lx-input">
-                        <option value="all">Semua Tipe</option>
-                        <option value="inbound" {{ request('transaction_type') === 'inbound' ? 'selected' : '' }}>Inbound</option>
-                        <option value="outbound" {{ request('transaction_type') === 'outbound' ? 'selected' : '' }}>Outbound</option>
-                        <option value="adjustment" {{ request('transaction_type') === 'adjustment' ? 'selected' : '' }}>Adjustment</option>
+                        <option value="all">Semua Jenis</option>
+                        <option value="inbound" {{ request('transaction_type') === 'inbound' ? 'selected' : '' }}>Barang Masuk</option>
+                        <option value="outbound" {{ request('transaction_type') === 'outbound' ? 'selected' : '' }}>Barang Keluar</option>
+                        <option value="adjustment" {{ request('transaction_type') === 'adjustment' ? 'selected' : '' }}>Penyesuaian Stok</option>
                     </select>
                 </div>
                 <div>
-                    <label for="th_item" class="lx-label">Produk</label>
+                    <label for="th_item" class="lx-label">Barang</label>
                     <select id="th_item" name="item_id" class="lx-input">
-                        <option value="all">Semua Produk</option>
+                        <option value="all">Semua Barang</option>
                         @foreach($items as $it)
                             <option value="{{ $it->id }}" {{ request('item_id') == $it->id ? 'selected' : '' }}>{{ $it->nama_barang }}</option>
                         @endforeach
@@ -65,7 +65,7 @@
                     </select>
                 </div>
                 <div>
-                    <label for="th_user" class="lx-label">Petugas / User</label>
+                    <label for="th_user" class="lx-label">Petugas</label>
                     <select id="th_user" name="user_id" class="lx-input">
                         <option value="all">Semua Petugas</option>
                         @foreach($users as $u)
@@ -74,8 +74,8 @@
                     </select>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="lx-btn-primary">Filter</button>
-                    <a href="{{ route('admin.transactions.history') }}" class="lx-btn-secondary">Reset Filter</a>
+                    <button type="submit" class="lx-btn-primary">Terapkan</button>
+                    <a href="{{ route('admin.transactions.history') }}" class="lx-btn-secondary">Reset</a>
                 </div>
             </form>
         </div>
@@ -87,26 +87,33 @@
                         <tr>
                             <th class="lx-table-th">Kode Transaksi</th>
                             <th class="lx-table-th">Waktu</th>
-                            <th class="lx-table-th">Produk</th>
-                            <th class="lx-table-th text-center">Tipe</th>
-                            <th class="lx-table-th text-right">Qty</th>
-                            <th class="lx-table-th text-center">Stok (Prev → New)</th>
+                            <th class="lx-table-th">Barang</th>
+                            <th class="lx-table-th text-center">Jenis</th>
+                            <th class="lx-table-th text-right">Jumlah</th>
+                            <th class="lx-table-th text-center">Stok (Awal → Akhir)</th>
                             <th class="lx-table-th">Petugas &amp; Kurir</th>
-                            <th class="lx-table-th text-right">Detail</th>
+                            <th class="lx-table-th text-right">Rincian</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($histories as $h)
-                            <tr class="hover:bg-[#F5F7FB]/70">
-                                <td class="lx-table-td font-mono text-xs font-bold text-[#142B4A] whitespace-nowrap">{{ $h->transaction_code }}</td>
+                            @php
+                                $typeLabel = match($h->transaction_type) {
+                                    'inbound' => 'MASUK',
+                                    'outbound' => 'KELUAR',
+                                    default => 'PENYESUAIAN',
+                                };
+                            @endphp
+                            <tr class="hover:bg-[#FFF7ED]/50">
+                                <td class="lx-table-td font-mono text-xs font-bold text-[#EA580C] whitespace-nowrap">{{ $h->transaction_code }}</td>
                                 <td class="lx-table-td text-xs text-[#64748B] whitespace-nowrap">{{ $h->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="lx-table-td">
-                                    <div class="font-semibold text-[#172033]">{{ $h->product_name }}</div>
+                                    <div class="font-semibold text-[#1E293B]">{{ $h->product_name }}</div>
                                     <div class="text-[11px] font-mono text-[#64748B]">{{ $h->product_code }}</div>
                                 </td>
                                 <td class="lx-table-td text-center">
-                                    <span class="lx-badge {{ $h->transaction_type === 'inbound' ? 'bg-emerald-50 text-[#16A34A]' : ($h->transaction_type === 'outbound' ? 'bg-red-50 text-[#DC2626]' : 'bg-amber-50 text-amber-700') }}">
-                                        {{ strtoupper($h->transaction_type) }}
+                                    <span class="lx-badge {{ $h->transaction_type === 'inbound' ? 'bg-emerald-50 text-[#16A34A]' : ($h->transaction_type === 'outbound' ? 'bg-red-50 text-[#DC2626]' : 'bg-orange-50 text-[#EA580C]') }}">
+                                        {{ $typeLabel }}
                                     </span>
                                 </td>
                                 <td class="lx-table-td text-right font-bold">{{ $h->quantity }}</td>
@@ -118,7 +125,11 @@
                                     @endif
                                 </td>
                                 <td class="lx-table-td text-right">
-                                    <a href="{{ route('admin.transactions.show', $h->transaction_id) }}" class="lx-btn-secondary !py-1.5 !px-3 !text-xs">Detail</a>
+                                    @if($h->transaction_id)
+                                        <a href="{{ route('admin.transactions.show', $h->transaction_id) }}" class="lx-btn-secondary !py-1.5 !px-3 !text-xs">Lihat</a>
+                                    @else
+                                        <span class="text-xs text-[#64748B]">-</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -128,9 +139,8 @@
                 </table>
             </div>
             @if($histories->hasPages())
-                <div class="p-4 border-t border-[#E2E8F0]">{{ $histories->links() }}</div>
+                <div class="p-4 border-t border-orange-100">{{ $histories->links() }}</div>
             @endif
         </div>
     </div>
 </x-app-layout>
-

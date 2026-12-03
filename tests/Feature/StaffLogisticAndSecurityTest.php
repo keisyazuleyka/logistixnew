@@ -102,7 +102,7 @@ class StaffLogisticAndSecurityTest extends TestCase
         // 1. Staff dashboard
         $this->actingAs($this->staff)->get(route('staff.dashboard'))
             ->assertOk()
-            ->assertSee('Workspace Operasional Gudang')
+            ->assertSee('Beranda Staff Gudang')
             ->assertSee('Pallet Kayu');
 
         // 2. Incoming goods recording with condition inspection

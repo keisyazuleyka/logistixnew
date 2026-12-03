@@ -1,80 +1,54 @@
-<x-app-layout title="Staff Logistic Dashboard">
+<x-app-layout title="Beranda Staff Gudang">
     <x-slot name="header">
         <div>
             <div class="flex items-center gap-2">
-                <h1 class="text-base sm:text-lg font-bold text-[#172033]">Workspace Operasional Gudang</h1>
-                <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#2563EB] text-white">STAFF LOGISTIC</span>
+                <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Beranda Staff Gudang</h1>
+                <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[#EA580C] text-white">STAFF GUDANG</span>
             </div>
-            <p class="text-xs text-[#64748B] hidden sm:block">Penerimaan barang, pengeluaran, picking &amp; packing, pengiriman, dan cek stok fisik</p>
+            <p class="text-xs text-[#64748B] hidden sm:block">Catat barang masuk, barang keluar, pengemasan, pengiriman, dan cek stok fisik</p>
         </div>
     </x-slot>
 
     <x-slot name="headerActions">
-        <a href="{{ route('staff.incoming') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">+ Record Inbound</a>
-        <a href="{{ route('staff.outgoing') }}" class="lx-btn-primary !py-2 !px-3.5 !text-xs">+ Record Outbound</a>
+        <a href="{{ route('staff.incoming') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">+ Barang Masuk</a>
+        <a href="{{ route('staff.outgoing') }}" class="lx-btn-primary !py-2 !px-3.5 !text-xs">- Barang Keluar</a>
     </x-slot>
 
     <div class="space-y-6">
-        {{-- Quick Actions Bar --}}
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <a href="{{ route('staff.incoming') }}" class="lx-card lx-card-hover p-3.5 text-center">
-                <p class="text-xs font-bold text-[#16A34A]">Record Inbound</p>
-                <p class="text-[11px] text-[#64748B] mt-0.5">Terima barang</p>
+        {{-- 4 Kartu Tugas Utama (Ringkas & Langsung Bisa Diklik) --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <a href="{{ route('staff.incoming') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-[#16A34A] block">
+                <span class="text-xs font-semibold text-[#64748B]">Barang Masuk Saya</span>
+                <div class="text-2xl font-extrabold text-[#16A34A] mt-1.5">{{ $myInboundCount }} <span class="text-sm font-medium text-[#64748B]">transaksi</span></div>
+                <p class="text-xs text-[#64748B] mt-1">Hari ini: +{{ $myInboundToday }} unit • Catat baru →</p>
             </a>
-            <a href="{{ route('staff.outgoing') }}" class="lx-card lx-card-hover p-3.5 text-center">
-                <p class="text-xs font-bold text-[#2563EB]">Record Outbound</p>
-                <p class="text-[11px] text-[#64748B] mt-0.5">Kirim barang</p>
+
+            <a href="{{ route('staff.outgoing') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-[#EA580C] block">
+                <span class="text-xs font-semibold text-[#64748B]">Barang Keluar Saya</span>
+                <div class="text-2xl font-extrabold text-[#EA580C] mt-1.5">{{ $myOutboundCount }} <span class="text-sm font-medium text-[#64748B]">transaksi</span></div>
+                <p class="text-xs text-[#64748B] mt-1">Hari ini: -{{ $myOutboundToday }} unit • Kirim baru →</p>
             </a>
-            <a href="#staff-inventory" class="lx-card lx-card-hover p-3.5 text-center">
-                <p class="text-xs font-bold text-[#142B4A]">View Inventory</p>
-                <p class="text-[11px] text-[#64748B] mt-0.5">Cek stok gudang</p>
+
+            <a href="{{ route('staff.picking') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-[#F59E0B] block">
+                <span class="text-xs font-semibold text-[#64748B]">Antrean Siapkan &amp; Kemas</span>
+                <div class="text-2xl font-extrabold text-[#1E293B] mt-1.5">{{ $pendingPicking }} <span class="text-sm font-medium text-[#64748B]">pesanan</span></div>
+                <p class="text-xs text-[#EA580C] font-semibold mt-1">Proses sekarang →</p>
             </a>
-            <a href="{{ route('staff.stock-checks') }}" class="lx-card lx-card-hover p-3.5 text-center">
-                <p class="text-xs font-bold text-[#F59E0B]">Stock Adjustment</p>
-                <p class="text-[11px] text-[#64748B] mt-0.5">Ajukan koreksi</p>
-            </a>
-            <a href="{{ route('staff.history') }}" class="lx-card lx-card-hover p-3.5 text-center col-span-2 sm:col-span-1">
-                <p class="text-xs font-bold text-[#172033]">Transaction History</p>
-                <p class="text-[11px] text-[#64748B] mt-0.5">Riwayat saya</p>
+
+            <a href="{{ route('staff.deliveries') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-slate-700 block">
+                <span class="text-xs font-semibold text-[#64748B]">Pengiriman &amp; Cek Stok</span>
+                <div class="text-2xl font-extrabold text-[#1E293B] mt-1.5">{{ $activeDeliveries }} <span class="text-sm font-medium text-[#64748B]">dikirim</span></div>
+                <p class="text-xs text-[#64748B] mt-1">{{ $myPendingAdjustments }} cek stok menunggu Admin</p>
             </a>
         </div>
 
-        {{-- Operational KPI Cards --}}
-        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
-            <div class="lx-card p-4 border-l-4 border-l-[#16A34A]">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">My Inbound</span>
-                <div class="text-2xl font-extrabold text-[#16A34A] mt-2">{{ $myInboundCount }}</div>
-                <p class="text-[11px] text-[#64748B] mt-1">Hari ini: +{{ $myInboundToday }} unit</p>
-            </div>
-            <div class="lx-card p-4 border-l-4 border-l-[#2563EB]">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">My Outbound</span>
-                <div class="text-2xl font-extrabold text-[#2563EB] mt-2">{{ $myOutboundCount }}</div>
-                <p class="text-[11px] text-[#64748B] mt-1">Hari ini: -{{ $myOutboundToday }} unit</p>
-            </div>
-            <a href="{{ route('staff.picking') }}" class="lx-card lx-card-hover p-4 border-l-4 border-l-[#F59E0B]">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Picking / Packing</span>
-                <div class="text-2xl font-extrabold text-[#172033] mt-2">{{ $pendingPicking }}</div>
-                <p class="text-[11px] text-[#2563EB] font-semibold mt-1">Buka Antrean →</p>
-            </a>
-            <a href="{{ route('staff.deliveries') }}" class="lx-card lx-card-hover p-4 border-l-4 border-l-[#142B4A]">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Delivery Status</span>
-                <div class="text-2xl font-extrabold text-[#142B4A] mt-2">{{ $activeDeliveries }}</div>
-                <p class="text-[11px] text-[#2563EB] font-semibold mt-1">Aktif dikirim →</p>
-            </a>
-            <a href="{{ route('staff.stock-checks') }}" class="lx-card lx-card-hover p-4 border-l-4 border-l-[#DC2626] col-span-2 lg:col-span-1">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Pending Adjustments</span>
-                <div class="text-2xl font-extrabold text-[#172033] mt-2">{{ $myPendingAdjustments }}</div>
-                <p class="text-[11px] text-[#2563EB] font-semibold mt-1">Menunggu Admin →</p>
-            </a>
-        </div>
-
-        {{-- Stock Alerts (Low Stock & Out of Stock) --}}
+        {{-- Peringatan Stok Menipis & Habis --}}
         @if($outOfStockAlerts->count() > 0 || $lowStockAlerts->count() > 0)
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="lx-card border-red-200 bg-red-50/50 p-4">
                     <div class="flex items-center justify-between mb-2">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#DC2626]">Out of Stock Alerts ({{ $outOfStockAlerts->count() }})</h3>
-                        <a href="{{ route('staff.dashboard', ['stock_level' => 'Out of Stock']) }}" class="text-xs font-semibold text-[#2563EB] hover:underline">Filter →</a>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#DC2626]">Barang Stok Habis ({{ $outOfStockAlerts->count() }})</h3>
+                        <a href="{{ route('staff.dashboard', ['stock_level' => \App\Models\Item::LEVEL_OUT_OF_STOCK]) }}" class="text-xs font-semibold text-[#EA580C] hover:underline">Lihat →</a>
                     </div>
                     <div class="space-y-1.5">
                         @forelse($outOfStockAlerts->take(3) as $item)
@@ -83,19 +57,19 @@
                                 <x-stock-level-badge :level="\App\Models\Item::LEVEL_OUT_OF_STOCK" />
                             </div>
                         @empty
-                            <p class="text-xs text-[#64748B]">Tidak ada produk habis.</p>
+                            <p class="text-xs text-[#64748B]">Tidak ada barang habis.</p>
                         @endforelse
                     </div>
                 </div>
 
-                <div class="lx-card border-amber-200 bg-amber-50/50 p-4">
+                <div class="lx-card border-orange-200 bg-orange-50/60 p-4">
                     <div class="flex items-center justify-between mb-2">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-800">Low Stock Alerts ({{ $lowStockAlerts->count() }})</h3>
-                        <a href="{{ route('staff.dashboard', ['stock_level' => 'Low Stock']) }}" class="text-xs font-semibold text-[#2563EB] hover:underline">Filter →</a>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#C2410C]">Barang Stok Menipis ({{ $lowStockAlerts->count() }})</h3>
+                        <a href="{{ route('staff.dashboard', ['stock_level' => \App\Models\Item::LEVEL_LOW_STOCK]) }}" class="text-xs font-semibold text-[#EA580C] hover:underline">Lihat →</a>
                     </div>
                     <div class="space-y-1.5">
                         @forelse($lowStockAlerts->take(3) as $item)
-                            <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-amber-100 text-xs">
+                            <div class="flex items-center justify-between bg-white px-3 py-2 rounded-lg border border-orange-100 text-xs">
                                 <span class="font-semibold">{{ $item->nama_barang }} ({{ $item->stok }})</span>
                                 <x-stock-level-badge :level="\App\Models\Item::LEVEL_LOW_STOCK" />
                             </div>
@@ -107,89 +81,83 @@
             </div>
         @endif
 
-        {{-- Operational Chart + My Recent Notifications --}}
+        {{-- Grafik Aktivitas + Tab Ringkas (Notifikasi / Riwayat / Cek Stok) --}}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="lx-card p-6 lg:col-span-2">
-                <h2 class="text-base font-bold text-[#172033]">Aktivitas Inbound &amp; Outbound Saya (7 Hari Terakhir)</h2>
-                <p class="text-xs text-[#64748B] mb-4">Statistik unit barang yang Anda proses</p>
-                <div class="relative h-60 w-full"><canvas id="staffActivityChart"></canvas></div>
+                <h2 class="text-base font-bold text-[#1E293B]">Aktivitas Saya (7 Hari Terakhir)</h2>
+                <p class="text-xs text-[#64748B] mb-4">Jumlah barang masuk dan barang keluar yang Anda proses</p>
+                <div class="relative h-64 w-full"><canvas id="staffActivityChart"></canvas></div>
             </div>
 
-            <div class="lx-card overflow-hidden flex flex-col">
-                <div class="p-5 border-b border-[#E2E8F0] flex items-center justify-between">
-                    <h2 class="text-base font-bold text-[#172033]">My Recent Notifications</h2>
-                    <a href="{{ route('notifications.index') }}" class="text-xs font-semibold text-[#2563EB] hover:underline">Semua →</a>
+            <div x-data="{ tab: 'notif' }" class="lx-card p-5 flex flex-col justify-between space-y-4">
+                <div>
+                    <div class="inline-flex w-full p-1 rounded-xl bg-[#FFF7ED] border border-orange-100 mb-3">
+                        <button type="button" @click="tab = 'notif'" :class="tab === 'notif' ? 'bg-[#EA580C] text-white' : 'text-[#64748B]'" class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition">Notifikasi</button>
+                        <button type="button" @click="tab = 'tx'" :class="tab === 'tx' ? 'bg-[#EA580C] text-white' : 'text-[#64748B]'" class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition">Riwayat</button>
+                        <button type="button" @click="tab = 'adj'" :class="tab === 'adj' ? 'bg-[#EA580C] text-white' : 'text-[#64748B]'" class="flex-1 py-1.5 rounded-lg text-xs font-semibold transition">Cek Stok</button>
+                    </div>
+
+                    <div x-show="tab === 'notif'" class="divide-y divide-slate-100 max-h-52 overflow-y-auto">
+                        @forelse($myRecentNotifications as $notif)
+                            <div class="py-2.5">
+                                <p class="text-xs font-bold text-[#1E293B]">{{ $notif->title }}</p>
+                                <p class="text-xs text-[#64748B] mt-0.5 line-clamp-2">{{ $notif->message }}</p>
+                                <p class="text-[10px] text-[#64748B] mt-0.5">{{ $notif->created_at->diffForHumans() }}</p>
+                            </div>
+                        @empty
+                            <p class="py-6 text-center text-xs text-[#64748B]">Belum ada notifikasi.</p>
+                        @endforelse
+                    </div>
+
+                    <div x-show="tab === 'tx'" x-cloak class="divide-y divide-slate-100 max-h-52 overflow-y-auto">
+                        @forelse($myRecentTransactions as $h)
+                            <div class="py-2.5 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="font-mono text-xs font-bold text-[#EA580C]">{{ $h->transaction_code }}</p>
+                                    <p class="text-xs font-semibold text-[#1E293B] truncate">{{ $h->product_name }}</p>
+                                </div>
+                                <span class="lx-badge {{ $h->transaction_type === 'inbound' ? 'bg-emerald-50 text-[#16A34A]' : 'bg-red-50 text-[#DC2626]' }}">
+                                    {{ $h->transaction_type === 'inbound' ? '+' : '-' }}{{ $h->quantity }}
+                                </span>
+                            </div>
+                        @empty
+                            <p class="py-6 text-center text-xs text-[#64748B]">Belum ada riwayat transaksi.</p>
+                        @endforelse
+                    </div>
+
+                    <div x-show="tab === 'adj'" x-cloak class="divide-y divide-slate-100 max-h-52 overflow-y-auto">
+                        @forelse($myPendingAdjustmentsList as $adj)
+                            <div class="py-2.5 flex items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-xs font-bold text-[#1E293B]">{{ $adj->item->nama_barang ?? '-' }}</p>
+                                    <p class="text-[11px] text-[#64748B]">Sistem: {{ $adj->stok_sistem }} → Fisik: {{ $adj->stok_fisik }}</p>
+                                </div>
+                                <span class="lx-badge bg-orange-50 text-[#EA580C] border border-orange-200">MENUNGGU</span>
+                            </div>
+                        @empty
+                            <p class="py-6 text-center text-xs text-[#64748B]">Tidak ada pengajuan pending.</p>
+                        @endforelse
+                    </div>
                 </div>
-                <div class="divide-y divide-[#E2E8F0] flex-1">
-                    @forelse($myRecentNotifications as $notif)
-                        <div class="px-5 py-3 {{ $notif->is_read ? '' : 'bg-blue-50/40' }}">
-                            <p class="text-xs font-bold text-[#172033]">{{ $notif->title }}</p>
-                            <p class="text-xs text-[#64748B] mt-0.5 line-clamp-2">{{ $notif->message }}</p>
-                            <p class="text-[10px] text-[#64748B] mt-1">{{ $notif->created_at->diffForHumans() }}</p>
-                        </div>
-                    @empty
-                        <div class="px-5 py-8 text-center text-xs text-[#64748B]">Belum ada notifikasi terbaru.</div>
-                    @endforelse
+
+                <div class="pt-2 border-t border-orange-100 flex justify-between text-xs font-semibold">
+                    <a href="{{ route('staff.stock-checks') }}" class="text-[#64748B] hover:text-[#EA580C]">Ajukan Cek Stok</a>
+                    <a href="{{ route('staff.history') }}" class="text-[#EA580C] hover:underline">Lihat Riwayat →</a>
                 </div>
             </div>
         </div>
 
-        {{-- My Recent Transactions & My Pending Stock Adjustments --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="lx-card overflow-hidden">
-                <div class="p-5 border-b border-[#E2E8F0] flex items-center justify-between">
-                    <h3 class="text-base font-bold text-[#172033]">My Recent Transactions</h3>
-                    <a href="{{ route('staff.history') }}" class="text-xs font-semibold text-[#2563EB] hover:underline">Semua Riwayat →</a>
-                </div>
-                <div class="divide-y divide-[#E2E8F0]">
-                    @forelse($myRecentTransactions as $h)
-                        <div class="px-5 py-3 flex items-center justify-between gap-2">
-                            <div>
-                                <p class="font-mono text-xs font-bold text-[#142B4A]">{{ $h->transaction_code }}</p>
-                                <p class="text-xs font-semibold text-[#172033]">{{ $h->product_name }} ({{ $h->previous_stock }} → {{ $h->new_stock }})</p>
-                            </div>
-                            <span class="lx-badge {{ $h->transaction_type === 'inbound' ? 'bg-emerald-50 text-[#16A34A]' : 'bg-red-50 text-[#DC2626]' }}">
-                                {{ strtoupper($h->transaction_type) }} ({{ $h->quantity }})
-                            </span>
-                        </div>
-                    @empty
-                        <div class="px-5 py-8 text-center text-xs text-[#64748B]">Belum ada transaksi pribadi.</div>
-                    @endforelse
-                </div>
-            </div>
-
-            <div class="lx-card overflow-hidden">
-                <div class="p-5 border-b border-[#E2E8F0] flex items-center justify-between">
-                    <h3 class="text-base font-bold text-[#172033]">My Pending Stock Adjustment Requests</h3>
-                    <a href="{{ route('staff.stock-checks') }}" class="text-xs font-semibold text-[#2563EB] hover:underline">Ajukan Baru →</a>
-                </div>
-                <div class="divide-y divide-[#E2E8F0]">
-                    @forelse($myPendingAdjustmentsList as $adj)
-                        <div class="px-5 py-3 flex items-center justify-between gap-2">
-                            <div>
-                                <p class="text-xs font-bold text-[#172033]">{{ $adj->item->nama_barang ?? '-' }}</p>
-                                <p class="text-[11px] text-[#64748B]">Sistem: {{ $adj->stok_sistem }} → Diajukan: {{ $adj->stok_fisik }}</p>
-                            </div>
-                            <span class="lx-badge bg-amber-50 text-amber-700 border border-amber-200">PENDING</span>
-                        </div>
-                    @empty
-                        <div class="px-5 py-8 text-center text-xs text-[#64748B]">Tidak ada pengajuan pending.</div>
-                    @endforelse
-                </div>
-            </div>
-        </div>
-
-        {{-- Inventory Overview Table (Read-Only) --}}
+        {{-- Daftar Stok Barang Gudang --}}
         <div id="staff-inventory" class="lx-card overflow-hidden">
-            <div class="p-5 border-b border-[#E2E8F0]">
-                <h2 class="text-base font-bold text-[#172033] mb-3">Inventory Overview</h2>
+            <div class="p-5 border-b border-orange-100">
+                <h2 class="text-base font-bold text-[#1E293B] mb-3">Daftar Stok Barang Gudang</h2>
                 <form action="{{ route('staff.dashboard') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                     <div>
-                        <label for="staff_q" class="lx-label">Cari Produk</label>
+                        <label for="staff_q" class="lx-label">Cari Barang</label>
                         <input id="staff_q" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="Kode, nama, atau kategori...">
                     </div>
                     <div>
-                        <label for="staff_stock_level" class="lx-label">Stock Status</label>
+                        <label for="staff_stock_level" class="lx-label">Status Stok</label>
                         <select id="staff_stock_level" name="stock_level" class="lx-input">
                             <option value="all">Semua Status</option>
                             @foreach(\App\Models\Item::STOCK_LEVELS as $lvl)
@@ -198,8 +166,8 @@
                         </select>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button type="submit" class="lx-btn-primary">Filter</button>
-                        <a href="{{ route('staff.dashboard') }}" class="lx-btn-secondary">Reset Filter</a>
+                        <button type="submit" class="lx-btn-primary">Terapkan</button>
+                        <a href="{{ route('staff.dashboard') }}" class="lx-btn-secondary">Reset</a>
                     </div>
                 </form>
             </div>
@@ -209,29 +177,29 @@
                     <thead>
                         <tr>
                             <th class="lx-table-th">Kode</th>
-                            <th class="lx-table-th">Nama Produk</th>
+                            <th class="lx-table-th">Nama Barang</th>
                             <th class="lx-table-th">Kategori</th>
-                            <th class="lx-table-th text-center">Stok Aktual</th>
-                            <th class="lx-table-th text-center">Stock Status</th>
+                            <th class="lx-table-th text-center">Stok Saat Ini</th>
+                            <th class="lx-table-th text-center">Status Stok</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($items as $item)
-                            <tr class="hover:bg-[#F5F7FB]/70">
-                                <td class="lx-table-td font-mono text-xs font-bold">{{ $item->kode_barang }}</td>
-                                <td class="lx-table-td font-semibold text-[#172033]">{{ $item->nama_barang }}</td>
+                            <tr class="hover:bg-[#FFF7ED]/50">
+                                <td class="lx-table-td font-mono text-xs font-bold text-[#EA580C]">{{ $item->kode_barang }}</td>
+                                <td class="lx-table-td font-semibold text-[#1E293B]">{{ $item->nama_barang }}</td>
                                 <td class="lx-table-td text-xs text-[#64748B]">{{ $item->kategori ?? '-' }}</td>
                                 <td class="lx-table-td text-center font-bold">{{ $item->stok }}</td>
                                 <td class="lx-table-td text-center"><x-stock-level-badge :level="$item->getStockLevel($globalMin, $globalMax)" /></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="px-6 py-10 text-center text-sm text-[#64748B]">Produk tidak ditemukan.</td></tr>
+                            <tr><td colspan="5" class="px-6 py-10 text-center text-sm text-[#64748B]">Barang tidak ditemukan.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
             @if($items->hasPages())
-                <div class="p-4 border-t border-[#E2E8F0]">{{ $items->links() }}</div>
+                <div class="p-4 border-t border-orange-100">{{ $items->links() }}</div>
             @endif
         </div>
     </div>
@@ -247,8 +215,8 @@
                 data: {
                     labels: {!! json_encode($labels) !!},
                     datasets: [
-                        { label: 'Inbound (Unit)', data: {!! json_encode($inboundData) !!}, backgroundColor: '#16A34A', borderRadius: 6 },
-                        { label: 'Outbound (Unit)', data: {!! json_encode($outboundData) !!}, backgroundColor: '#2563EB', borderRadius: 6 }
+                        { label: 'Barang Masuk (Unit)', data: {!! json_encode($inboundData) !!}, backgroundColor: '#EA580C', borderRadius: 6 },
+                        { label: 'Barang Keluar (Unit)', data: {!! json_encode($outboundData) !!}, backgroundColor: '#1E293B', borderRadius: 6 }
                     ]
                 },
                 options: {

@@ -1,34 +1,34 @@
-<x-app-layout title="Detail Supplier">
+<x-app-layout title="Rincian Supplier">
     <x-slot name="header">
         <div>
             <div class="flex items-center gap-2 text-xs text-[#64748B] mb-0.5">
-                <a href="{{ route('suppliers.index') }}" class="hover:text-[#2563EB]">Supplier</a>
+                <a href="{{ route('suppliers.index') }}" class="hover:text-[#EA580C]">Data Supplier</a>
                 <span>/</span>
-                <span class="font-semibold text-[#172033]">{{ $supplier->kode_supplier }}</span>
+                <span class="font-semibold text-[#1E293B]">{{ $supplier->kode_supplier }}</span>
             </div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">{{ $supplier->nama_supplier }}</h1>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">{{ $supplier->nama_supplier }}</h1>
         </div>
     </x-slot>
 
     <x-slot name="headerActions">
-        <a href="{{ route('suppliers.edit', $supplier) }}" class="lx-btn-primary !py-2 !px-3 !text-xs">Edit Supplier</a>
+        <a href="{{ route('suppliers.edit', $supplier) }}" class="lx-btn-primary !py-2 !px-3 !text-xs">Ubah Supplier</a>
     </x-slot>
 
     <div class="space-y-6">
         <div class="lx-card p-6 grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
-                <p class="lx-label">Kode &amp; Class Supplier</p>
-                <p class="font-mono text-sm font-bold text-[#142B4A]">{{ $supplier->kode_supplier }}</p>
-                <span class="mt-1 lx-badge bg-blue-50 text-[#2563EB] border border-blue-200">{{ $supplier->class_name }}</span>
+                <p class="lx-label">Kode &amp; Kelas Supplier</p>
+                <p class="font-mono text-sm font-bold text-[#EA580C]">{{ $supplier->kode_supplier }}</p>
+                <span class="mt-1 lx-badge bg-orange-50 text-[#C2410C] border border-orange-200">{{ $supplier->class_name }}</span>
             </div>
             <div>
                 <p class="lx-label">Kontak</p>
-                <p class="text-sm font-semibold text-[#172033]">{{ $supplier->kontak_person ?: '-' }}</p>
+                <p class="text-sm font-semibold text-[#1E293B]">{{ $supplier->kontak_person ?: '-' }}</p>
                 <p class="text-xs text-[#64748B]">{{ $supplier->telepon ?: '-' }} • {{ $supplier->email ?: '-' }}</p>
             </div>
             <div>
                 <p class="lx-label">Alamat</p>
-                <p class="text-xs text-[#172033]">{{ $supplier->alamat ?: '-' }}</p>
+                <p class="text-xs text-[#1E293B]">{{ $supplier->alamat ?: '-' }}</p>
             </div>
             <div>
                 <p class="lx-label">Status</p>
@@ -48,7 +48,7 @@
                 this.dateError = ''; this.invalidStart = false; this.invalidEnd = false;
                 if (this.startDate && this.endDate && this.endDate < this.startDate) {
                     e.preventDefault();
-                    this.dateError = 'Invalid date range. End date cannot be earlier than start date.';
+                    this.dateError = '{{ \App\Support\DateRangeFilter::INVALID_RANGE_MESSAGE }}';
                     this.invalidStart = true; this.invalidEnd = true;
                 }
             }
@@ -56,23 +56,23 @@
             <x-date-range-error :dateFilter="$dateFilter" />
             <form action="{{ route('suppliers.show', $supplier) }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 <div>
-                    <label for="sup_start" class="lx-label">Start Date</label>
+                    <label for="sup_start" class="lx-label">Dari Tanggal</label>
                     <input id="sup_start" type="date" name="start_date" x-model="startDate" :class="invalidStart ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="sup_end" class="lx-label">End Date</label>
+                    <label for="sup_end" class="lx-label">Sampai Tanggal</label>
                     <input id="sup_end" type="date" name="end_date" x-model="endDate" :class="invalidEnd ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="lx-btn-primary">Filter</button>
-                    <a href="{{ route('suppliers.show', $supplier) }}" class="lx-btn-secondary">Reset Filter</a>
+                    <button type="submit" class="lx-btn-primary">Terapkan</button>
+                    <a href="{{ route('suppliers.show', $supplier) }}" class="lx-btn-secondary">Reset</a>
                 </div>
             </form>
         </div>
 
         <div class="lx-card overflow-hidden">
-            <div class="p-5 border-b border-[#E2E8F0]">
-                <h2 class="text-base font-bold text-[#172033]">Riwayat Transaksi Supplier ({{ $transactions->total() }})</h2>
+            <div class="p-5 border-b border-orange-100">
+                <h2 class="text-base font-bold text-[#1E293B]">Riwayat Transaksi Supplier ({{ $transactions->total() }})</h2>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -88,8 +88,8 @@
                     </thead>
                     <tbody>
                         @forelse($transactions as $tx)
-                            <tr class="hover:bg-[#F5F7FB]/70">
-                                <td class="lx-table-td font-mono text-xs font-bold">{{ $tx->transaction_code ?? ('TX-' . $tx->id) }}</td>
+                            <tr class="hover:bg-[#FFF7ED]/50">
+                                <td class="lx-table-td font-mono text-xs font-bold text-[#EA580C]">{{ $tx->transaction_code ?? ('TX-' . $tx->id) }}</td>
                                 <td class="lx-table-td text-xs text-[#64748B]">{{ $tx->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="lx-table-td font-semibold">{{ $tx->item->nama_barang ?? '-' }}</td>
                                 <td class="lx-table-td text-xs">{{ $tx->delivery_personnel_name ?: '-' }}</td>
@@ -103,7 +103,7 @@
                 </table>
             </div>
             @if($transactions->hasPages())
-                <div class="p-4 border-t border-[#E2E8F0]">{{ $transactions->links() }}</div>
+                <div class="p-4 border-t border-orange-100">{{ $transactions->links() }}</div>
             @endif
         </div>
     </div>

@@ -1,8 +1,8 @@
-<x-app-layout title="Kategori Produk">
+<x-app-layout title="Kategori Barang">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Manajemen Kategori Produk</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Kelola kategori produk untuk pengelompokan inventaris</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Kategori Barang</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Kelola kategori untuk mengelompokkan data barang</p>
         </div>
     </x-slot>
 
@@ -17,7 +17,7 @@
         @endif
 
         <div class="lx-card p-6">
-            <h2 class="text-base font-bold text-[#172033] mb-4">Tambah Kategori Baru</h2>
+            <h2 class="text-base font-bold text-[#1E293B] mb-4">Tambah Kategori Baru</h2>
             <form action="{{ route('admin.categories.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                 @csrf
                 <div>
@@ -25,8 +25,8 @@
                     <input id="cat_name" type="text" name="name" class="lx-input" placeholder="Contoh: Elektronik" required>
                 </div>
                 <div>
-                    <label for="cat_desc" class="lx-label">Deskripsi (Opsional)</label>
-                    <input id="cat_desc" type="text" name="description" class="lx-input" placeholder="Keterangan kategori">
+                    <label for="cat_desc" class="lx-label">Keterangan (Opsional)</label>
+                    <input id="cat_desc" type="text" name="description" class="lx-input" placeholder="Catatan singkat kategori">
                 </div>
                 <div>
                     <button type="submit" class="lx-btn-primary w-full sm:w-auto">Simpan Kategori</button>
@@ -40,31 +40,29 @@
                     <thead>
                         <tr>
                             <th class="lx-table-th">Nama Kategori</th>
-                            <th class="lx-table-th">Deskripsi</th>
-                            <th class="lx-table-th text-center">Jumlah Produk</th>
+                            <th class="lx-table-th">Keterangan</th>
+                            <th class="lx-table-th text-center">Jumlah Barang</th>
                             <th class="lx-table-th text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($categories as $cat)
-                            <tr class="hover:bg-[#F5F7FB]/70">
-                                <td class="lx-table-td font-semibold text-[#172033]">{{ $cat->name }}</td>
+                            <tr class="hover:bg-[#FFF7ED]/50">
+                                <td class="lx-table-td font-semibold text-[#1E293B]">{{ $cat->name }}</td>
                                 <td class="lx-table-td text-xs text-[#64748B]">{{ $cat->description ?: '-' }}</td>
                                 <td class="lx-table-td text-center font-bold">{{ $cat->items_count }}</td>
                                 <td class="lx-table-td text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-2">
-                                        <form action="{{ route('admin.categories.destroy', $cat) }}" method="POST" onsubmit="return confirm('Hapus kategori {{ $cat->name }}?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 text-[#DC2626] hover:bg-red-50">
-                                                Hapus
-                                            </button>
-                                        </form>
-                                    </div>
+                                    <form action="{{ route('admin.categories.destroy', $cat) }}" method="POST" onsubmit="return confirm('Hapus kategori {{ $cat->name }}?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 text-[#DC2626] hover:bg-red-50">
+                                            Hapus
+                                        </button>
+                                    </form>
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="4" class="px-6 py-10 text-center text-sm text-[#64748B]">Belum ada kategori.</td></tr>
+                            <tr><td colspan="4" class="px-6 py-10 text-center text-sm text-[#64748B]">Belum ada kategori barang.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -72,4 +70,3 @@
         </div>
     </div>
 </x-app-layout>
-

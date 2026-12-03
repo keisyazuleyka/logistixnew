@@ -1,8 +1,8 @@
-<x-app-layout title="Manajemen Pengiriman">
+<x-app-layout title="Daftar Pengiriman">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Manajemen Pengiriman Staff</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Kelola status pengiriman keluar, catat petugas kurir, dan unggah bukti pengiriman</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Daftar Pengiriman Staff</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Perbarui status pengiriman barang, nama kurir, dan unggah bukti serah terima</p>
         </div>
     </x-slot>
 
@@ -17,7 +17,7 @@
                 this.dateError = ''; this.invalidStart = false; this.invalidEnd = false;
                 if (this.startDate && this.endDate && this.endDate < this.startDate) {
                     e.preventDefault();
-                    this.dateError = 'Invalid date range. End date cannot be earlier than start date.';
+                    this.dateError = '{{ \App\Support\DateRangeFilter::INVALID_RANGE_MESSAGE }}';
                     this.invalidStart = true; this.invalidEnd = true;
                 }
             }
@@ -26,38 +26,38 @@
 
             <form action="{{ route('staff.deliveries') }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
                 <div>
-                    <label for="sdel_start" class="lx-label">Start Date</label>
+                    <label for="sdel_start" class="lx-label">Dari Tanggal</label>
                     <input id="sdel_start" type="date" name="start_date" x-model="startDate" :class="invalidStart ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="sdel_end" class="lx-label">End Date</label>
+                    <label for="sdel_end" class="lx-label">Sampai Tanggal</label>
                     <input id="sdel_end" type="date" name="end_date" x-model="endDate" :class="invalidEnd ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="sdel_status" class="lx-label">Delivery Status</label>
+                    <label for="sdel_status" class="lx-label">Status Pengiriman</label>
                     <select id="sdel_status" name="delivery_status" class="lx-input">
                         <option value="all">Semua Status</option>
                         @foreach($deliveryStatuses as $ds)
-                            <option value="{{ $ds }}" {{ request('delivery_status') === $ds ? 'selected' : '' }}>{{ $ds }}</option>
+                            <option value="{{ $ds }}" {{ request('delivery_status') === $ds ? 'selected' : '' }}>{{ $ds === 'Menunggu Picking' ? 'Menunggu Disiapkan' : ($ds === 'Picking' ? 'Disiapkan' : ($ds === 'Packing' ? 'Dikemas' : $ds)) }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label for="sdel_item" class="lx-label">Produk</label>
+                    <label for="sdel_item" class="lx-label">Barang</label>
                     <select id="sdel_item" name="item_id" class="lx-input">
-                        <option value="all">Semua Produk</option>
+                        <option value="all">Semua Barang</option>
                         @foreach($items as $it)
                             <option value="{{ $it->id }}" {{ request('item_id') == $it->id ? 'selected' : '' }}>{{ $it->nama_barang }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div>
-                    <label for="sdel_q" class="lx-label">Cari Ref / Kurir / Tujuan</label>
-                    <input id="sdel_q" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="SHP- / Kurir...">
+                    <label for="sdel_q" class="lx-label">Cari Nomor / Kurir / Tujuan</label>
+                    <input id="sdel_q" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="Nomor resi atau kurir...">
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="lx-btn-primary">Filter</button>
-                    <a href="{{ route('staff.deliveries') }}" class="lx-btn-secondary">Reset Filter</a>
+                    <button type="submit" class="lx-btn-primary">Terapkan</button>
+                    <a href="{{ route('staff.deliveries') }}" class="lx-btn-secondary">Reset</a>
                 </div>
             </form>
         </div>
@@ -67,18 +67,18 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr>
-                            <th class="lx-table-th">Ref. Pengiriman</th>
-                            <th class="lx-table-th">Barang &amp; Qty</th>
+                            <th class="lx-table-th">No. Pengiriman</th>
+                            <th class="lx-table-th">Barang &amp; Jumlah</th>
                             <th class="lx-table-th">Tujuan &amp; Tgl Kirim</th>
-                            <th class="lx-table-th">Petugas Pengirim</th>
+                            <th class="lx-table-th">Kurir Pengirim</th>
                             <th class="lx-table-th text-center">Status Pengiriman</th>
                             <th class="lx-table-th text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($deliveries as $d)
-                            <tr class="hover:bg-[#F5F7FB]/70">
-                                <td class="lx-table-td font-mono text-xs font-bold">{{ $d->shipment_reference ?? ('TX-' . $d->id) }}</td>
+                            <tr class="hover:bg-[#FFF7ED]/50">
+                                <td class="lx-table-td font-mono text-xs font-bold text-[#EA580C]">{{ $d->shipment_reference ?? ('TX-' . $d->id) }}</td>
                                 <td class="lx-table-td">
                                     <div class="font-semibold">{{ $d->item->nama_barang ?? '-' }}</div>
                                     <div class="text-xs text-[#64748B]">{{ $d->jumlah }} unit</div>
@@ -100,9 +100,8 @@
                 </table>
             </div>
             @if($deliveries->hasPages())
-                <div class="p-4 border-t border-[#E2E8F0]">{{ $deliveries->links() }}</div>
+                <div class="p-4 border-t border-orange-100">{{ $deliveries->links() }}</div>
             @endif
         </div>
     </div>
 </x-app-layout>
-

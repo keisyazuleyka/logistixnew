@@ -1,8 +1,8 @@
-<x-app-layout title="Barang Masuk (Inbound)">
+<x-app-layout title="Barang Masuk">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Penerimaan Barang Masuk (Inbound)</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Kode transaksi IN-YYYYMMDD-XXX dan riwayat dibuat otomatis saat barang diterima</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Catat Barang Masuk</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Catat barang yang diterima dari supplier. Kode dan riwayat stok dibuat otomatis.</p>
         </div>
     </x-slot>
 
@@ -16,14 +16,13 @@
             </div>
         @endif
 
-        {{-- Inbound Form with Supplier + Delivery Personnel --}}
-        <div class="lx-card p-6 border-t-4 border-t-[#16A34A]">
-            <h2 class="text-base font-bold text-[#172033] mb-4">Form Penerimaan Barang &amp; Data Pengantar</h2>
+        <div class="lx-card p-6 border-t-4 border-t-[#EA580C]">
+            <h2 class="text-base font-bold text-[#1E293B] mb-4">Formulir Barang Masuk &amp; Data Pengantar</h2>
             <form action="{{ route('staff.incoming.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 @csrf
 
                 <div>
-                    <label for="in_item" class="lx-label">Produk</label>
+                    <label for="in_item" class="lx-label">Pilih Barang</label>
                     <select id="in_item" name="item_id" class="lx-input" required>
                         <option value="" disabled selected>Pilih Barang...</option>
                         @foreach($items as $item)
@@ -48,7 +47,7 @@
                 </div>
 
                 <div>
-                    <label for="in_cond" class="lx-label">Kondisi Produk</label>
+                    <label for="in_cond" class="lx-label">Kondisi Barang</label>
                     <select id="in_cond" name="kondisi_barang" class="lx-input" required>
                         @foreach($conditions as $c)
                             <option value="{{ $c }}">{{ $c }}</option>
@@ -58,11 +57,11 @@
 
                 <div>
                     <label for="in_courier" class="lx-label">Nama Petugas Pengantar</label>
-                    <input id="in_courier" type="text" name="delivery_personnel_name" class="lx-input" placeholder="Nama pengantar / driver">
+                    <input id="in_courier" type="text" name="delivery_personnel_name" class="lx-input" placeholder="Nama pengantar (opsional)">
                 </div>
 
                 <div>
-                    <label for="in_company" class="lx-label">Perusahaan Kurir / Ekspedisi</label>
+                    <label for="in_company" class="lx-label">Perusahaan / Ekspedisi</label>
                     <input id="in_company" type="text" name="delivery_company" class="lx-input" placeholder="JNE / Armada Supplier">
                 </div>
 
@@ -72,22 +71,21 @@
                 </div>
 
                 <div>
-                    <label for="in_ref" class="lx-label">No. Referensi Surat Jalan</label>
+                    <label for="in_ref" class="lx-label">Nomor Surat Jalan</label>
                     <input id="in_ref" type="text" name="shipment_reference" class="lx-input" placeholder="SJ-001">
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-3">
-                    <label for="in_notes" class="lx-label">Catatan Pemeriksaan &amp; Pengiriman</label>
+                    <label for="in_notes" class="lx-label">Catatan Pemeriksaan</label>
                     <input id="in_notes" type="text" name="keterangan" class="lx-input" placeholder="Catatan kondisi barang atau serah terima">
                 </div>
 
                 <div>
-                    <button type="submit" class="lx-btn-primary !bg-[#16A34A] hover:!bg-green-700 w-full">Catat Barang Masuk</button>
+                    <button type="submit" class="lx-btn-primary w-full">Simpan Barang Masuk</button>
                 </div>
             </form>
         </div>
 
-        {{-- Labeled Filter Bar --}}
         <div x-data="{
             startDate: @js(request('start_date', '')),
             endDate: @js(request('end_date', '')),
@@ -98,7 +96,7 @@
                 this.dateError = ''; this.invalidStart = false; this.invalidEnd = false;
                 if (this.startDate && this.endDate && this.endDate < this.startDate) {
                     e.preventDefault();
-                    this.dateError = 'Invalid date range. End date cannot be earlier than start date.';
+                    this.dateError = '{{ \App\Support\DateRangeFilter::INVALID_RANGE_MESSAGE }}';
                     this.invalidStart = true; this.invalidEnd = true;
                 }
             }
@@ -111,17 +109,17 @@
                     <input id="fin_q" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="IN-2026...">
                 </div>
                 <div>
-                    <label for="fin_start" class="lx-label">Start Date</label>
+                    <label for="fin_start" class="lx-label">Dari Tanggal</label>
                     <input id="fin_start" type="date" name="start_date" x-model="startDate" :class="invalidStart ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="fin_end" class="lx-label">End Date</label>
+                    <label for="fin_end" class="lx-label">Sampai Tanggal</label>
                     <input id="fin_end" type="date" name="end_date" x-model="endDate" :class="invalidEnd ? '!border-[#DC2626] !bg-red-50/40' : ''" class="lx-input">
                 </div>
                 <div>
-                    <label for="fin_item" class="lx-label">Produk</label>
+                    <label for="fin_item" class="lx-label">Barang</label>
                     <select id="fin_item" name="item_id" class="lx-input">
-                        <option value="all">Semua Produk</option>
+                        <option value="all">Semua Barang</option>
                         @foreach($items as $it)
                             <option value="{{ $it->id }}" {{ request('item_id') == $it->id ? 'selected' : '' }}>{{ $it->nama_barang }}</option>
                         @endforeach
@@ -137,15 +135,15 @@
                     </select>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="lx-btn-primary">Filter</button>
-                    <a href="{{ route('staff.incoming') }}" class="lx-btn-secondary">Reset Filter</a>
+                    <button type="submit" class="lx-btn-primary">Terapkan</button>
+                    <a href="{{ route('staff.incoming') }}" class="lx-btn-secondary">Reset</a>
                 </div>
             </form>
         </div>
 
         <div class="lx-card overflow-hidden">
-            <div class="p-5 border-b border-[#E2E8F0]">
-                <h2 class="text-base font-bold text-[#172033]">Daftar Penerimaan Barang ({{ $transactions->total() }})</h2>
+            <div class="p-5 border-b border-orange-100">
+                <h2 class="text-base font-bold text-[#1E293B]">Daftar Barang Masuk ({{ $transactions->total() }})</h2>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -153,17 +151,17 @@
                         <tr>
                             <th class="lx-table-th">Kode Transaksi</th>
                             <th class="lx-table-th">Tanggal</th>
-                            <th class="lx-table-th">Produk</th>
+                            <th class="lx-table-th">Barang</th>
                             <th class="lx-table-th">Supplier</th>
                             <th class="lx-table-th">Pengantar / Kurir</th>
                             <th class="lx-table-th text-right">Jumlah</th>
-                            <th class="lx-table-th text-right">Detail</th>
+                            <th class="lx-table-th text-right">Rincian</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($transactions as $tx)
-                            <tr class="hover:bg-[#F5F7FB]/70">
-                                <td class="lx-table-td font-mono text-xs font-bold text-[#142B4A]">{{ $tx->transaction_code ?? ('TX-' . $tx->id) }}</td>
+                            <tr class="hover:bg-[#FFF7ED]/50">
+                                <td class="lx-table-td font-mono text-xs font-bold text-[#EA580C]">{{ $tx->transaction_code ?? ('TX-' . $tx->id) }}</td>
                                 <td class="lx-table-td text-xs text-[#64748B]">{{ $tx->created_at->format('d/m/Y H:i') }}</td>
                                 <td class="lx-table-td font-semibold">{{ $tx->item->nama_barang ?? '-' }}</td>
                                 <td class="lx-table-td text-xs">{{ $tx->supplier->nama_supplier ?? '-' }}</td>
@@ -175,7 +173,7 @@
                                 </td>
                                 <td class="lx-table-td text-right font-bold text-[#16A34A]">+{{ $tx->jumlah }}</td>
                                 <td class="lx-table-td text-right">
-                                    <a href="{{ route('staff.transactions.show', $tx) }}" class="lx-btn-secondary !py-1.5 !px-3 !text-xs">Detail</a>
+                                    <a href="{{ route('staff.transactions.show', $tx) }}" class="lx-btn-secondary !py-1.5 !px-3 !text-xs">Lihat</a>
                                 </td>
                             </tr>
                         @empty
@@ -185,7 +183,7 @@
                 </table>
             </div>
             @if($transactions->hasPages())
-                <div class="p-4 border-t border-[#E2E8F0]">{{ $transactions->links() }}</div>
+                <div class="p-4 border-t border-orange-100">{{ $transactions->links() }}</div>
             @endif
         </div>
     </div>

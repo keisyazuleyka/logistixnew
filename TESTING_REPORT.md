@@ -9,7 +9,7 @@
 - `tests/Feature/WmsMasterFeaturesTest.php`
 - Live HTTP Verification (`http://127.0.0.1:8000`)
 
-**Overall Result**: 24/24 automated feature tests PASSED (209 assertions); 29/29 live HTTP login, route & authorization checks returned expected HTTP 200 / 403 responses.
+**Overall Result**: 24/24 automated feature tests PASSED (208 assertions); 29/29 live HTTP login, route & authorization checks returned expected HTTP 200 / 403 responses.
 
 ---
 
@@ -23,7 +23,7 @@
 | `FLT-04` | Transaction Status Filter | Filter `/admin/laporan` by `status_transaksi=diproses` | Only transactions with status `diproses` appear in table | Only `Beta LowItem` (`diproses`) rendered; `Gamma NormalItem` (`selesai`) excluded | PASS |
 | `FLT-05` | Supplier Classification Filter | Filter `/admin/suppliers` by `klasifikasi=Prioritas` | Only suppliers classified as `Prioritas` appear | `Supplier Prioritas Jaya` rendered; `Supplier Lokal Makmur` (`Lokal`) excluded | PASS |
 | `FLT-06` | Product Filter | Filter `/admin/stok` by `item_id` of `Gamma NormalItem` | Only transactions for `Gamma NormalItem` appear | `Gamma NormalItem` row rendered; `SHP-DEC-001` excluded | PASS |
-| `FLT-07` | Stock Level Filter | Filter `/admin/barang` across `Out of Stock`, `Low Stock`, `In Stock` | Each filter returns only items matching computed stock thresholds (`Min=5`, `Max=50`) | `Alpha OutItem` (`0`), `Beta LowItem` (`3`), `Gamma NormalItem` (`25`) isolated accurately | PASS |
+| `FLT-07` | Stock Level Filter | Filter `/admin/barang` across `Stok Habis`, `Stok Menipis`, `Stok Tersedia` | Each filter returns only items matching computed stock thresholds (`Min=5`, `Max=50`) | `Alpha OutItem` (`0`), `Beta LowItem` (`3`), `Gamma NormalItem` (`25`) isolated accurately | PASS |
 | `FLT-08` | Delivery Status Filter | Filter `/admin/deliveries` by `delivery_status=Dalam Pengiriman` | Only outgoing shipments in `Dalam Pengiriman` status appear | `SHP-DEC-001` (`Kurir Andi`) rendered | PASS |
 | `FLT-09` | Combined Filters | Filter `/admin/laporan` with `start_date`, `end_date`, `jenis`, `status_transaksi`, `supplier_id`, and `item_id` | All filter conditions combined via AND logic return matching rows | Only `Gamma NormalItem` matched & displayed | PASS |
 | `FLT-10` | Reset Filters | Visit `/admin/laporan` without filter params (Reset Filter target) | Full unfiltered dataset returned | Both `Gamma NormalItem` and `Beta LowItem` rendered | PASS |
@@ -37,11 +37,11 @@
 | Test ID | Feature | Test Scenario | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|
 | `ADM-01` | Guest & Registration Flow | Access `/`, `/login`, `/register`, register `@mlogistix.id` user, poll `/check-approval/{email}`, approve by Admin, then log in | Pending user assigned `staff_logistic`, blocked until approved, redirected to `/staff/dashboard` after login | Pending user created with `is_approved=false`, blocked on login, approved by Admin, redirected to `/staff/dashboard` | PASS |
-| `ADM-02` | Admin Dashboard & Charts | Open `/admin/dashboard` as Admin | Chart.js charts (`Stock Overview`, `Inventory Status Chart`, `Inbound and Outbound Chart`, `Stock Movement Chart`) render with DB data | HTTP 200; all 4 chart canvases and KPI summary cards rendered | PASS |
+| `ADM-02` | Admin Dashboard & Charts | Open `/admin/dashboard` as Admin | Chart.js charts (`Grafik Aktivitas Gudang` & `Kondisi Stok Gudang`) render with DB data | HTTP 200; chart canvases and 4 primary KPI cards rendered cleanly | PASS |
 | `ADM-03` | User Management | Open `/admin/users`, toggle access, switch role (`staff_logistic` <-> `admin`), delete user | Role & approval states updated in DB and target user deleted | `is_approved` toggled, role updated to `admin`, deleted record missing from `users` | PASS |
 | `ADM-04` | System Settings (Thresholds) | Submit `default_min_stock=10`, `default_max_stock=50` on `/admin/settings` | Thresholds persisted in `system_settings` and used in stock classification | `SystemSetting::defaultMinStock() === 10`, `defaultMaxStock() === 50` | PASS |
 | `ADM-05` | Supplier CRUD & Detail | Create supplier (`Prioritas`), update classification (`Internasional`), open `/admin/suppliers/{id}` | Supplier persisted, classification updated, detail view renders history | Supplier created, updated to `Internasional`, detail page returned HTTP 200 | PASS |
-| `ADM-06` | Product & Stock Classification | Create item with `stok=5` (`Min=10`) then add `20` via inbound | Stock classification transitions automatically from `Low Stock` to `In Stock` | Computed level changed from `Low Stock` to `In Stock` (`stok=25`) | PASS |
+| `ADM-06` | Product & Stock Classification | Create item with `stok=5` (`Min=10`) then add `20` via inbound | Stock classification transitions automatically from `Stok Menipis` to `Stok Tersedia` | Computed level changed from `Stok Menipis` to `Stok Tersedia` (`stok=25`) | PASS |
 | `ADM-07` | Outbound & Delivery Monitoring | Record outbound with courier & destination, inspect `/admin/deliveries` and `/admin/deliveries/{id}` | Delivery tracked with courier, destination, and history | HTTP 200; `Pak Joko` and `Cabang Bandung` visible in monitoring & detail views | PASS |
 | `ADM-08` | Stock Adjustment Approval | Approve pending `StockAdjustment` on `/admin/adjustments/{id}/approve` | Status set to `approved` and `items.stok` updated to `stok_fisik` (`18`) | Adjustment marked `approved`; `item->stok === 18` | PASS |
 | `ADM-09` | Activity Logs & CSV Export | Open `/admin/activity-logs` and download `/admin/laporan/export/stok` | Audit entries shown and CSV stream returned with `text/csv` header | HTTP 200 on both; `Content-Type: text/csv` verified | PASS |
@@ -52,7 +52,7 @@
 
 | Test ID | Feature | Test Scenario | Expected Result | Actual Result | Status |
 |---|---|---|---|---|---|
-| `STF-01` | Staff Dashboard | Log in as `staff_logistic` and open `/staff/dashboard` | Dedicated Staff Logistic operational workspace rendered | HTTP 200; `"Workspace Operasional Gudang"` and inventory table rendered | PASS |
+| `STF-01` | Staff Dashboard | Log in as `staff_logistic` and open `/staff/dashboard` | Dedicated Staff Logistic operational workspace rendered | HTTP 200; `"Beranda Staff Gudang"` and inventory table rendered | PASS |
 | `STF-02` | Incoming Goods Inspection | Submit inbound on `/staff/incoming` with supplier and `kondisi_barang=Baik` | Item stock incremented (`20 -> 30`) and condition saved | `item->stok === 30` and redirect to `/staff/incoming` | PASS |
 | `STF-03` | Outgoing & Delivery Tracking | Submit outbound on `/staff/outgoing` with courier, date, ref `SHP-STAFF-001`, destination | Stock decremented (`30 -> 24`), `Transaction` + initial `DeliveryHistory` created | `item->stok === 24` and `SHP-STAFF-001` recorded | PASS |
 | `STF-04` | Picking & Packing Queue | Execute `markPicked` and `markPacked` on `/staff/picking-packing` | `picked_at` / `packed_at` recorded; status transitions to `Packing` then `Siap Kirim` | `picked_at` & `packed_at` populated; status became `Siap Kirim` | PASS |

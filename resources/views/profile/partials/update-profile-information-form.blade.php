@@ -38,7 +38,7 @@
                     <p class="text-xs text-[#172033]">
                         {{ __('Alamat email Anda belum diverifikasi.') }}
 
-                        <button form="send-verification" class="underline text-xs text-[#2563EB] hover:text-[#142B4A] font-semibold">
+                        <button form="send-verification" class="underline text-xs text-[#EA580C] hover:text-[#C2410C] font-semibold">
                             {{ __('Klik di sini untuk mengirim ulang email verifikasi.') }}
                         </button>
                     </p>

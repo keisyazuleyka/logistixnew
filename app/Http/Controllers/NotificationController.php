@@ -44,13 +44,19 @@ class NotificationController extends Controller
     public function poll()
     {
         $userId = Auth::id();
+        $categoryMap = [
+            'stock' => 'Stok',
+            'inbound' => 'Barang Masuk',
+            'outbound' => 'Barang Keluar',
+            'adjustment' => 'Penyesuaian',
+        ];
         $unreadCount = AppNotification::where('recipient_id', $userId)->where('is_read', false)->count();
-        $latest = AppNotification::where('recipient_id', $userId)->latest()->take(6)->get()->map(function (AppNotification $n) {
+        $latest = AppNotification::where('recipient_id', $userId)->latest()->take(6)->get()->map(function (AppNotification $n) use ($categoryMap) {
             return [
                 'id' => $n->id,
                 'title' => $n->title,
                 'message' => $n->message,
-                'category' => $n->category,
+                'category' => $categoryMap[$n->category] ?? ucfirst($n->category),
                 'is_read' => $n->is_read,
                 'action_url' => $n->action_url,
                 'time' => $n->created_at->diffForHumans(),

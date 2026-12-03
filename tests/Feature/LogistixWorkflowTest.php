@@ -97,10 +97,9 @@ class LogistixWorkflowTest extends TestCase
         // Admin dashboard + charts + users
         $this->actingAs($admin)->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Stock Overview')
-            ->assertSee('Inventory Status Chart')
-            ->assertSee('Inbound and Outbound Chart')
-            ->assertSee('Stock Movement Chart');
+            ->assertSee('Beranda Admin Gudang')
+            ->assertSee('Grafik Aktivitas Gudang')
+            ->assertSee('Kondisi Stok Gudang');
 
         $this->actingAs($admin)->get(route('admin.users.index'))
             ->assertOk()

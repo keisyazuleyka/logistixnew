@@ -1,8 +1,8 @@
-<x-app-layout title="Pengaturan Sistem">
+<x-app-layout title="Pengaturan Gudang">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Pengaturan Sistem &amp; Ambang Stok</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Konfigurasi batas minimum &amp; maksimum untuk klasifikasi stok otomatis</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Pengaturan Gudang &amp; Batas Stok</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Atur nama gudang dan batas minimum stok untuk peringatan otomatis</p>
         </div>
     </x-slot>
 
@@ -28,30 +28,30 @@
                 @csrf
 
                 <div>
-                    <label for="warehouse_name" class="lx-label">Nama Gudang / Instansi</label>
+                    <label for="warehouse_name" class="lx-label">Nama Gudang / Perusahaan</label>
                     <input id="warehouse_name" type="text" name="warehouse_name" class="lx-input" value="{{ old('warehouse_name', $warehouseName) }}" required>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="default_min_stock" class="lx-label">Minimum Stock Threshold (Low Stock)</label>
+                        <label for="default_min_stock" class="lx-label">Batas Minimum Stok (Menipis)</label>
                         <input id="default_min_stock" type="number" name="default_min_stock" min="1" class="lx-input" value="{{ old('default_min_stock', $defaultMinStock) }}" required>
-                        <p class="text-[11px] text-[#64748B] mt-1">Stok &le; nilai ini akan bertanda <strong>LOW STOCK</strong>.</p>
+                        <p class="text-[11px] text-[#64748B] mt-1">Jika stok &le; nilai ini, status otomatis <strong>Stok Menipis</strong>.</p>
                     </div>
 
                     <div>
-                        <label for="default_max_stock" class="lx-label">Maximum Stock Threshold (Overstock)</label>
+                        <label for="default_max_stock" class="lx-label">Batas Maksimum Stok (Acuan)</label>
                         <input id="default_max_stock" type="number" name="default_max_stock" min="2" class="lx-input" value="{{ old('default_max_stock', $defaultMaxStock) }}" required>
-                        <p class="text-[11px] text-[#64748B] mt-1">Stok &gt; nilai ini akan bertanda <strong>OVERSTOCK</strong>.</p>
+                        <p class="text-[11px] text-[#64748B] mt-1">Batas acuan kapasitas stok gudang per barang.</p>
                     </div>
                 </div>
 
-                <div class="rounded-xl bg-[#F5F7FB] border border-[#E2E8F0] p-4 space-y-2 text-xs text-[#64748B]">
-                    <p class="font-bold text-[#172033]">Aturan Klasifikasi Stok Otomatis:</p>
+                <div class="rounded-xl bg-[#FFF7ED] border border-orange-200 p-4 space-y-2 text-xs text-[#64748B]">
+                    <p class="font-bold text-[#1E293B]">Aturan Status Stok Otomatis:</p>
                     <div class="flex flex-wrap items-center gap-3">
                         <x-stock-level-badge :level="\App\Models\Item::LEVEL_OUT_OF_STOCK" /> <span>Stok = 0</span>
-                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_LOW_STOCK" /> <span>1 s/d Min Threshold</span>
-                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_IN_STOCK" /> <span>&gt; Min Threshold</span>
+                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_LOW_STOCK" /> <span>1 s/d Batas Minimum</span>
+                        <x-stock-level-badge :level="\App\Models\Item::LEVEL_IN_STOCK" /> <span>Di atas Batas Minimum</span>
                     </div>
                 </div>
 
@@ -62,4 +62,3 @@
         </div>
     </div>
 </x-app-layout>
-

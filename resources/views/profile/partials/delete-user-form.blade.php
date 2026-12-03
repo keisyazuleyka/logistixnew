@@ -24,18 +24,18 @@
             </h2>
 
             <p class="mt-1 text-xs text-[#64748B]">
-                {{ __('Masukkan password Anda untuk mengonfirmasi penghapusan akun secara permanen.') }}
+                Masukkan kata sandi Anda untuk mengonfirmasi penghapusan akun secara permanen.
             </p>
 
             <div class="mt-5">
-                <x-input-label for="password" value="{{ __('Password') }}" class="sr-only" />
+                <x-input-label for="password" value="Kata Sandi" class="sr-only" />
 
                 <x-text-input
                     id="password"
                     name="password"
                     type="password"
                     class="mt-1 block w-full sm:w-3/4"
-                    placeholder="{{ __('Password') }}"
+                    placeholder="Kata Sandi"
                 />
 
                 <x-input-error :messages="$errors->userDeletion->get('password')" class="mt-2" />

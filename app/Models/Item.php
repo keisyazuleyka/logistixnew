@@ -9,9 +9,9 @@ class Item extends Model
 {
     use HasFactory;
 
-    public const LEVEL_OUT_OF_STOCK = 'Out of Stock';
-    public const LEVEL_LOW_STOCK = 'Low Stock';
-    public const LEVEL_IN_STOCK = 'In Stock';
+    public const LEVEL_OUT_OF_STOCK = 'Stok Habis';
+    public const LEVEL_LOW_STOCK = 'Stok Menipis';
+    public const LEVEL_IN_STOCK = 'Stok Tersedia';
 
     public const STOCK_LEVELS = [
         self::LEVEL_IN_STOCK,

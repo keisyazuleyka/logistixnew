@@ -11,7 +11,7 @@ use App\Models\User;
 class NotificationService
 {
     /**
-     * Dispatch stock-level transition alerts without duplicating alerts while in the same state.
+     * Kirim notifikasi perubahan status stok tanpa duplikasi selama masih berada di status yang sama.
      */
     public function checkAndDispatchStockAlert(Item $item): void
     {
@@ -36,12 +36,12 @@ class NotificationService
             ->get();
 
         if ($newState === 'out') {
-            $title = 'Out of Stock Alert';
-            $message = "Product {$item->nama_barang} is currently out of stock.";
+            $title = 'Peringatan Stok Habis';
+            $message = "Stok barang {$item->nama_barang} saat ini habis.";
             $type = AppNotification::TYPE_OUT_OF_STOCK;
         } else {
-            $title = 'Low Stock Alert';
-            $message = "Product {$item->nama_barang} has only {$qty} units remaining. Minimum stock is {$min} units.";
+            $title = 'Peringatan Stok Menipis';
+            $message = "Stok barang {$item->nama_barang} tersisa {$qty} unit. Batas minimum adalah {$min} unit.";
             $type = AppNotification::TYPE_LOW_STOCK;
         }
 
@@ -77,8 +77,8 @@ class NotificationService
             AppNotification::create([
                 'recipient_id' => $user->id,
                 'type' => AppNotification::TYPE_INBOUND_COMPLETED,
-                'title' => 'Inbound Completed',
-                'message' => "Inbound transaction {$transaction->transaction_code} has been successfully recorded.",
+                'title' => 'Barang Masuk Tercatat',
+                'message' => "Transaksi barang masuk {$transaction->transaction_code} berhasil dicatat.",
                 'category' => 'inbound',
                 'related_type' => Transaction::class,
                 'related_id' => $transaction->id,
@@ -101,8 +101,8 @@ class NotificationService
             AppNotification::create([
                 'recipient_id' => $user->id,
                 'type' => AppNotification::TYPE_OUTBOUND_COMPLETED,
-                'title' => 'Outbound Completed',
-                'message' => "Outbound transaction {$transaction->transaction_code} has been successfully recorded.",
+                'title' => 'Barang Keluar Tercatat',
+                'message' => "Transaksi barang keluar {$transaction->transaction_code} berhasil dicatat.",
                 'category' => 'outbound',
                 'related_type' => Transaction::class,
                 'related_id' => $transaction->id,
@@ -117,14 +117,13 @@ class NotificationService
         $item = $adjustment->item;
         $submittedAt = $adjustment->created_at?->format('d/m/Y H:i') ?? now()->format('d/m/Y H:i');
 
-        // Notify all active Admins
         $admins = User::where('role', User::ROLE_ADMIN)->where('is_approved', true)->get();
         foreach ($admins as $admin) {
             AppNotification::create([
                 'recipient_id' => $admin->id,
                 'type' => AppNotification::TYPE_STOCK_ADJUSTMENT_REQUEST,
-                'title' => 'Stock Adjustment Request',
-                'message' => "{$staff->full_name} requested adjustment for {$item->nama_barang} (Current: {$adjustment->stok_sistem}, Requested: {$adjustment->stok_fisik}) at {$submittedAt}.",
+                'title' => 'Pengajuan Penyesuaian Stok',
+                'message' => "{$staff->full_name} mengajukan penyesuaian stok untuk {$item->nama_barang} (Sistem: {$adjustment->stok_sistem}, Fisik: {$adjustment->stok_fisik}) pada {$submittedAt}.",
                 'category' => 'adjustment',
                 'related_type' => StockAdjustment::class,
                 'related_id' => $adjustment->id,
@@ -133,12 +132,11 @@ class NotificationService
             ]);
         }
 
-        // Confirmation notification to requesting Staff Logistic
         AppNotification::create([
             'recipient_id' => $staff->id,
             'type' => AppNotification::TYPE_STOCK_ADJUSTMENT_REQUEST,
-            'title' => 'Stock Adjustment Submitted',
-            'message' => "Your adjustment request for {$item->nama_barang} (Requested stock: {$adjustment->stok_fisik}) has been submitted for Admin approval.",
+            'title' => 'Pengajuan Stok Terkirim',
+            'message' => "Pengajuan penyesuaian stok untuk {$item->nama_barang} (Stok fisik: {$adjustment->stok_fisik}) telah dikirim untuk persetujuan Admin.",
             'category' => 'adjustment',
             'related_type' => StockAdjustment::class,
             'related_id' => $adjustment->id,
@@ -155,8 +153,8 @@ class NotificationService
             AppNotification::create([
                 'recipient_id' => $adjustment->requested_by,
                 'type' => AppNotification::TYPE_STOCK_ADJUSTMENT_APPROVED,
-                'title' => 'Stock Adjustment Approved',
-                'message' => "Your stock adjustment for {$item->nama_barang} to {$adjustment->stok_fisik} units was approved by {$admin->full_name}.",
+                'title' => 'Penyesuaian Stok Disetujui',
+                'message' => "Pengajuan stok untuk {$item->nama_barang} menjadi {$adjustment->stok_fisik} unit telah disetujui oleh {$admin->full_name}.",
                 'category' => 'adjustment',
                 'related_type' => StockAdjustment::class,
                 'related_id' => $adjustment->id,
@@ -165,12 +163,11 @@ class NotificationService
             ]);
         }
 
-        // Record for Admin awareness
         AppNotification::create([
             'recipient_id' => $admin->id,
             'type' => AppNotification::TYPE_STOCK_ADJUSTMENT_APPROVED,
-            'title' => 'Stock Adjustment Approved',
-            'message' => "Approved adjustment for {$item->nama_barang}: {$adjustment->stok_sistem} -> {$adjustment->stok_fisik} units.",
+            'title' => 'Penyesuaian Stok Disetujui',
+            'message' => "Menyetujui penyesuaian stok {$item->nama_barang}: {$adjustment->stok_sistem} -> {$adjustment->stok_fisik} unit.",
             'category' => 'adjustment',
             'related_type' => StockAdjustment::class,
             'related_id' => $adjustment->id,
@@ -182,14 +179,14 @@ class NotificationService
     public function notifyStockAdjustmentRejected(StockAdjustment $adjustment, User $admin): void
     {
         $item = $adjustment->item;
-        $reasonSuffix = $adjustment->admin_notes ? " Reason: {$adjustment->admin_notes}" : '';
+        $reasonSuffix = $adjustment->admin_notes ? " Alasan: {$adjustment->admin_notes}" : '';
 
         if ($adjustment->requester) {
             AppNotification::create([
                 'recipient_id' => $adjustment->requested_by,
                 'type' => AppNotification::TYPE_STOCK_ADJUSTMENT_REJECTED,
-                'title' => 'Stock Adjustment Rejected',
-                'message' => "Your stock adjustment for {$item->nama_barang} was rejected by {$admin->full_name}.{$reasonSuffix}",
+                'title' => 'Penyesuaian Stok Ditolak',
+                'message' => "Pengajuan stok untuk {$item->nama_barang} ditolak oleh {$admin->full_name}.{$reasonSuffix}",
                 'category' => 'adjustment',
                 'related_type' => StockAdjustment::class,
                 'related_id' => $adjustment->id,
@@ -201,8 +198,8 @@ class NotificationService
         AppNotification::create([
             'recipient_id' => $admin->id,
             'type' => AppNotification::TYPE_STOCK_ADJUSTMENT_REJECTED,
-            'title' => 'Stock Adjustment Rejected',
-            'message' => "Rejected adjustment for {$item->nama_barang}.{$reasonSuffix}",
+            'title' => 'Penyesuaian Stok Ditolak',
+            'message' => "Menolak penyesuaian stok {$item->nama_barang}.{$reasonSuffix}",
             'category' => 'adjustment',
             'related_type' => StockAdjustment::class,
             'related_id' => $adjustment->id,
@@ -211,4 +208,3 @@ class NotificationService
         ]);
     }
 }
-

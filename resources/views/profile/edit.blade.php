@@ -1,8 +1,8 @@
-<x-app-layout title="Profil & Pengaturan">
+<x-app-layout title="Profil Saya">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Profil &amp; Pengaturan Akun</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Kelola informasi akun, keamanan password, dan preferensi akses Anda</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Profil &amp; Pengaturan Akun</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Kelola informasi akun dan kata sandi Anda</p>
         </div>
     </x-slot>
 

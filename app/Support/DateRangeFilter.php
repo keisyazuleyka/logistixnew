@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Validator;
 
 class DateRangeFilter
 {
-    public const INVALID_RANGE_MESSAGE = 'Invalid date range. End date cannot be earlier than start date.';
-    public const INVALID_FORMAT_MESSAGE = 'Invalid date range. Please provide valid dates in YYYY-MM-DD format.';
+    public const INVALID_RANGE_MESSAGE = 'Rentang tanggal tidak valid. Tanggal akhir tidak boleh lebih awal dari tanggal mulai.';
+    public const INVALID_FORMAT_MESSAGE = 'Rentang tanggal tidak valid. Gunakan format tanggal YYYY-MM-DD yang benar.';
 
     /**
      * Validate and extract optional start_date and end_date from the request.

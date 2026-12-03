@@ -1,17 +1,18 @@
-<x-app-layout title="Produk & Inventaris">
+<x-app-layout title="Data Barang & Stok">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#172033]">Manajemen Produk &amp; Inventaris</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Kelola produk, kategori, supplier, ambang stok minimum, dan status stok otomatis</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Data Barang &amp; Stok</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Kelola daftar barang, kategori, supplier, dan batas stok aman</p>
         </div>
     </x-slot>
 
     <x-slot name="headerActions">
         <a href="{{ route('admin.categories.index') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">Kategori</a>
-        <a href="{{ route('admin.settings.index') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">Min Stok Global ({{ $globalMin }})</a>
+        <a href="{{ route('admin.settings.index') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">Batas Stok ({{ $globalMin }})</a>
     </x-slot>
 
     <div x-data="{
+        showAddForm: {{ $errors->any() ? 'true' : 'false' }},
         deleteModalOpen: false,
         deleteAction: '',
         deleteItemName: '',
@@ -32,15 +33,24 @@
             </div>
         @endif
 
-        {{-- Add Product Form --}}
-        <div class="lx-card p-5 sm:p-6">
-            <h2 class="text-base font-bold text-[#172033] mb-4">Tambah Produk Baru</h2>
-            <form action="{{ route('barang.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+        {{-- Tombol Buka Form Tambah Barang + Form Lipat agar Tampilan Ringkas --}}
+        <div class="lx-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-[#1E293B]">Tambah Barang Baru</h2>
+                    <p class="text-xs text-[#64748B]">Klik tombol di kanan untuk menampilkan atau menyembunyikan formulir barang baru</p>
+                </div>
+                <button type="button" @click="showAddForm = !showAddForm" class="lx-btn-primary">
+                    <span x-text="showAddForm ? 'Tutup Formulir' : '+ Tambah Barang'"></span>
+                </button>
+            </div>
+
+            <form x-show="showAddForm" x-cloak action="{{ route('barang.store') }}" method="POST" class="mt-5 pt-5 border-t border-orange-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 @csrf
 
                 <div>
-                    <label for="nama_barang" class="lx-label">Nama Produk</label>
-                    <input id="nama_barang" type="text" name="nama_barang" value="{{ old('nama_barang') }}" class="lx-input" placeholder="Contoh: Mouse Wireless Logitech" required>
+                    <label for="nama_barang" class="lx-label">Nama Barang</label>
+                    <input id="nama_barang" type="text" name="nama_barang" value="{{ old('nama_barang') }}" class="lx-input" placeholder="Contoh: Mouse Wireless" required>
                 </div>
 
                 <div>
@@ -64,7 +74,7 @@
                 </div>
 
                 <div>
-                    <label for="harga" class="lx-label">Harga (IDR)</label>
+                    <label for="harga" class="lx-label">Harga (Rp)</label>
                     <input id="harga" type="number" name="harga" value="{{ old('harga') }}" min="0" step="any" class="lx-input" placeholder="0" required>
                 </div>
 
@@ -74,27 +84,27 @@
                 </div>
 
                 <div>
-                    <label for="min_stok" class="lx-label">Min Stock Threshold (Ops)</label>
-                    <input id="min_stok" type="number" name="min_stok" value="{{ old('min_stok') }}" min="0" class="lx-input" placeholder="Global: {{ $globalMin }}">
+                    <label for="min_stok" class="lx-label">Batas Minimum (Opsional)</label>
+                    <input id="min_stok" type="number" name="min_stok" value="{{ old('min_stok') }}" min="0" class="lx-input" placeholder="Default: {{ $globalMin }}">
                 </div>
 
                 <div class="lg:col-span-2">
-                    <label for="deskripsi" class="lx-label">Deskripsi Produk (Opsional)</label>
-                    <input id="deskripsi" type="text" name="deskripsi" value="{{ old('deskripsi') }}" class="lx-input" placeholder="Spesifikasi atau keterangan produk">
+                    <label for="deskripsi" class="lx-label">Keterangan Barang (Opsional)</label>
+                    <input id="deskripsi" type="text" name="deskripsi" value="{{ old('deskripsi') }}" class="lx-input" placeholder="Catatan atau spesifikasi singkat">
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
-                    <button type="submit" class="lx-btn-primary">Simpan Produk</button>
+                    <button type="submit" class="lx-btn-primary">Simpan Barang</button>
                 </div>
             </form>
         </div>
 
-        {{-- Labeled Filter Bar --}}
+        {{-- Bar Pencarian & Saring --}}
         <div class="lx-card p-5">
             <form method="GET" action="{{ route('barang.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 items-end">
                 <div>
-                    <label for="searchInput" class="lx-label">Cari Produk</label>
-                    <input id="searchInput" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="Kode, nama, deskripsi...">
+                    <label for="searchInput" class="lx-label">Cari Barang</label>
+                    <input id="searchInput" type="text" name="q" value="{{ request('q') }}" class="lx-input" placeholder="Kode atau nama barang...">
                 </div>
 
                 <div>
@@ -118,7 +128,7 @@
                 </div>
 
                 <div>
-                    <label for="filter_stock_level" class="lx-label">Stock Status</label>
+                    <label for="filter_stock_level" class="lx-label">Status Stok</label>
                     <select id="filter_stock_level" name="stock_level" class="lx-input">
                         <option value="all">Semua Status</option>
                         @foreach(\App\Models\Item::STOCK_LEVELS as $lvl)
@@ -137,16 +147,16 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button type="submit" class="lx-btn-primary">Filter</button>
-                    <a href="{{ route('barang.index') }}" class="lx-btn-secondary">Reset Filter</a>
+                    <button type="submit" class="lx-btn-primary">Terapkan</button>
+                    <a href="{{ route('barang.index') }}" class="lx-btn-secondary">Reset</a>
                 </div>
             </form>
         </div>
 
-        {{-- Inventory Table --}}
+        {{-- Tabel Data Barang --}}
         <div class="lx-card overflow-hidden">
-            <div class="p-5 border-b border-[#E2E8F0]">
-                <h2 class="text-base font-bold text-[#172033]">Daftar Inventaris Produk ({{ $items->total() }})</h2>
+            <div class="p-5 border-b border-orange-100">
+                <h2 class="text-base font-bold text-[#1E293B]">Daftar Barang ({{ $items->total() }})</h2>
             </div>
 
             <div class="overflow-x-auto">
@@ -154,22 +164,22 @@
                     <thead>
                         <tr>
                             <th class="lx-table-th">Kode</th>
-                            <th class="lx-table-th">Produk &amp; Deskripsi</th>
+                            <th class="lx-table-th">Nama Barang &amp; Keterangan</th>
                             <th class="lx-table-th">Kategori</th>
                             <th class="lx-table-th">Supplier</th>
                             <th class="lx-table-th text-right">Harga ({{ $currency }})</th>
                             <th class="lx-table-th text-center">Stok / Min</th>
-                            <th class="lx-table-th text-center">Stock Status</th>
+                            <th class="lx-table-th text-center">Status Stok</th>
                             <th class="lx-table-th text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($items as $item)
                             @php $level = $item->getStockLevel($globalMin, $globalMax); @endphp
-                            <tr class="hover:bg-[#F5F7FB]/70">
-                                <td class="lx-table-td font-mono text-xs font-bold">{{ $item->kode_barang }}</td>
+                            <tr class="hover:bg-[#FFF7ED]/50">
+                                <td class="lx-table-td font-mono text-xs font-bold text-[#EA580C]">{{ $item->kode_barang }}</td>
                                 <td class="lx-table-td">
-                                    <div class="font-semibold text-[#172033]">{{ $item->nama_barang }}</div>
+                                    <div class="font-semibold text-[#1E293B]">{{ $item->nama_barang }}</div>
                                     <div class="text-xs text-[#64748B]">{{ $item->deskripsi ?: '-' }}</div>
                                 </td>
                                 <td class="lx-table-td text-xs">{{ $item->kategori ?? '-' }}</td>
@@ -182,13 +192,13 @@
                                     @endif
                                 </td>
                                 <td class="lx-table-td text-center text-xs">
-                                    <span class="font-bold text-sm text-[#172033]">{{ number_format($item->stok) }}</span>
+                                    <span class="font-bold text-sm text-[#1E293B]">{{ number_format($item->stok) }}</span>
                                     <span class="text-[#64748B]">/ {{ $item->effectiveMinStock($globalMin) }}</span>
                                 </td>
                                 <td class="lx-table-td text-center"><x-stock-level-badge :level="$level" /></td>
                                 <td class="lx-table-td text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-2">
-                                        <a href="{{ route('barang.edit', $item->id) }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E2E8F0] bg-white text-[#2563EB] hover:bg-blue-50">Edit</a>
+                                        <a href="{{ route('barang.edit', $item->id) }}" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-orange-200 bg-white text-[#EA580C] hover:bg-orange-50">Ubah</a>
                                         <button type="button"
                                                 @click="openDeleteModal(@js(route('barang.destroy', $item->id)), @js($item->nama_barang))"
                                                 class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 bg-white text-[#DC2626] hover:bg-red-50">
@@ -198,21 +208,21 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="px-6 py-12 text-center text-sm text-[#64748B]">Tidak ada produk yang sesuai filter.</td></tr>
+                            <tr><td colspan="8" class="px-6 py-12 text-center text-sm text-[#64748B]">Tidak ada barang yang sesuai filter.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
 
             @if($items->hasPages())
-                <div class="p-4 border-t border-[#E2E8F0]">{{ $items->links() }}</div>
+                <div class="p-4 border-t border-orange-100">{{ $items->links() }}</div>
             @endif
         </div>
 
-        <div x-show="deleteModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#142B4A]/60 backdrop-blur-xs">
-            <div @click.outside="deleteModalOpen = false" class="bg-white rounded-2xl border border-[#E2E8F0] shadow-xl max-w-md w-full p-6">
-                <h4 class="text-base font-bold text-[#172033]">Hapus Produk?</h4>
-                <p class="text-sm text-[#64748B] mt-1">Hapus <span class="font-semibold text-[#172033]" x-text="deleteItemName"></span>?</p>
+        <div x-show="deleteModalOpen" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+            <div @click.outside="deleteModalOpen = false" class="bg-white rounded-2xl border border-orange-100 shadow-xl max-w-md w-full p-6">
+                <h4 class="text-base font-bold text-[#1E293B]">Hapus Barang?</h4>
+                <p class="text-sm text-[#64748B] mt-1">Yakin ingin menghapus <span class="font-semibold text-[#1E293B]" x-text="deleteItemName"></span>?</p>
                 <div class="mt-6 flex justify-end gap-2">
                     <button type="button" @click="deleteModalOpen = false" class="lx-btn-secondary !py-2">Batal</button>
                     <form :action="deleteAction" method="POST">
