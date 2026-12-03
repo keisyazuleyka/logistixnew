@@ -179,5 +179,34 @@ class StaffLogisticAndSecurityTest extends TestCase
         $this->assertSame('pending', $adj->status);
         $this->assertSame(-2, $adj->selisih);
     }
+
+    public function test_role_redirects_never_leak_cross_role_403_via_intended_or_guest_middleware(): void
+    {
+        // Guest visits /admin/barang -> intended URL saved as /admin/barang
+        $this->get('/admin/barang')->assertRedirect('/login');
+
+        // Logging in as Staff must ignore /admin/barang intended URL and go to /staff/dashboard
+        $this->post('/login', [
+            'email' => $this->staff->email,
+            'password' => 'Password123!',
+        ])->assertRedirect(route('staff.dashboard', absolute: false));
+
+        // Visiting /login while authenticated as Staff must redirect to /staff/dashboard, never /admin/dashboard
+        $this->get('/login')->assertRedirect(route('staff.dashboard'));
+
+        $this->post('/logout');
+
+        // Guest visits /staff/incoming -> intended URL saved as /staff/incoming
+        $this->get('/staff/incoming')->assertRedirect('/login');
+
+        // Logging in as Admin must ignore /staff/incoming intended URL and go to /admin/dashboard
+        $this->post('/login', [
+            'email' => $this->admin->email,
+            'password' => 'Password123!',
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        // Visiting /login while authenticated as Admin must redirect to /admin/dashboard
+        $this->get('/login')->assertRedirect(route('dashboard'));
+    }
 }
 

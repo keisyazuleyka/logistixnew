@@ -40,11 +40,23 @@ class AuthenticatedSessionController extends Controller
 
         ActivityLog::record('login', 'auth', "{$user->full_name} ({$user->role}) masuk ke sistem", $user);
 
+        $intended = (string) session()->pull('url.intended', '');
+        $intendedPath = parse_url($intended, PHP_URL_PATH) ?? '';
+
         if ($user->isAdmin()) {
-            return redirect()->intended(route('dashboard', absolute: false));
+            $isValidIntended = $intendedPath !== ''
+                && !str_starts_with($intendedPath, '/staff')
+                && !str_starts_with($intendedPath, '/notifications/poll');
+
+            return redirect($isValidIntended ? $intended : route('dashboard', absolute: false));
         }
 
-        return redirect()->intended(route('staff.dashboard', absolute: false));
+        $isValidIntended = $intendedPath !== ''
+            && !str_starts_with($intendedPath, '/admin')
+            && !str_starts_with($intendedPath, '/superadmin')
+            && !str_starts_with($intendedPath, '/notifications/poll');
+
+        return redirect($isValidIntended ? $intended : route('staff.dashboard', absolute: false));
     }
 
     public function destroy(Request $request): RedirectResponse
