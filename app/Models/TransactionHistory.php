@@ -29,6 +29,17 @@ class TransactionHistory extends Model
         'notes',
     ];
 
+    protected static function booted(): void
+    {
+        static::updating(function (self $history) {
+            foreach (['transaction_code', 'transaction_type', 'quantity', 'previous_stock', 'new_stock', 'item_id'] as $immutableField) {
+                if ($history->isDirty($immutableField)) {
+                    $history->{$immutableField} = $history->getOriginal($immutableField);
+                }
+            }
+        });
+    }
+
     public function transaction()
     {
         return $this->belongsTo(Transaction::class, 'transaction_id');

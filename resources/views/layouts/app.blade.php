@@ -124,7 +124,7 @@
                                 </a>
                                 <a href="{{ route('admin.transactions.history') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.transactions.*') ? $activeNav : $idleNav }}">
-                                    Riwayat Transaksi
+                                    Riwayat Transaksi Otomatis
                                 </a>
                                 <a href="{{ route('admin.deliveries.index') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('admin.deliveries.*') ? $activeNav : $idleNav }}">
@@ -139,7 +139,7 @@
                                 </a>
                                 <a href="{{ route('laporan.index') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('laporan.*') ? $activeNav : $idleNav }}">
-                                    Laporan &amp; Unduh Data
+                                    Laporan Mutasi &amp; Cetak
                                 </a>
                             </div>
                         </div>
@@ -170,7 +170,7 @@
                         </div>
                     @else
                         <div>
-                            <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-orange-600/80">Tugas Gudang</p>
+                            <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-orange-600/80">Tugas Utama</p>
                             <div class="space-y-1">
                                 <a href="{{ route('staff.dashboard') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.dashboard') ? $activeNav : $idleNav }}">
@@ -178,12 +178,30 @@
                                 </a>
                                 <a href="{{ route('staff.incoming') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.incoming*') ? $activeNav : $idleNav }}">
-                                    Barang Masuk
+                                    Input Stok Masuk
                                 </a>
                                 <a href="{{ route('staff.outgoing') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.outgoing*') ? $activeNav : $idleNav }}">
-                                    Barang Keluar
+                                    Input Stok Keluar
                                 </a>
+                                <a href="{{ route('staff.items') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.items*') ? $activeNav : $idleNav }}">
+                                    Daftar Barang (Cek Stok)
+                                </a>
+                                <a href="{{ route('staff.daily-report') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.daily-report*') ? $activeNav : $idleNav }}">
+                                    Laporan Mutasi Harian
+                                </a>
+                                <a href="{{ route('staff.history') }}"
+                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.history*') || request()->routeIs('staff.transactions.*') ? $activeNav : $idleNav }}">
+                                    Riwayat Transaksi Otomatis
+                                </a>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-orange-600/80">Operasional Gudang</p>
+                            <div class="space-y-1">
                                 <a href="{{ route('staff.picking') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.picking*') ? $activeNav : $idleNav }}">
                                     Siapkan &amp; Kemas
@@ -195,10 +213,6 @@
                                 <a href="{{ route('staff.stock-checks') }}"
                                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.stock-checks*') ? $activeNav : $idleNav }}">
                                     Cek Stok Fisik
-                                </a>
-                                <a href="{{ route('staff.history') }}"
-                                   class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all {{ request()->routeIs('staff.history*') || request()->routeIs('staff.transactions.*') ? $activeNav : $idleNav }}">
-                                    Riwayat Transaksi Saya
                                 </a>
                             </div>
                         </div>

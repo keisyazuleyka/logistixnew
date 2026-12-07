@@ -19,17 +19,28 @@
 
         {{-- Pemilih Mode Sederhana: Barang Masuk / Barang Keluar --}}
         <div class="lx-card p-6">
-            <div class="inline-flex p-1 rounded-xl bg-[#FFF7ED] border border-orange-100 mb-6">
-                <button type="button" @click="mode = 'masuk'"
-                        :class="mode === 'masuk' ? 'bg-[#EA580C] text-white shadow-sm' : 'text-[#64748B] hover:text-[#EA580C]'"
-                        class="px-5 py-2.5 rounded-lg text-sm font-bold transition">
-                    + Catat Barang Masuk
-                </button>
-                <button type="button" @click="mode = 'keluar'"
-                        :class="mode === 'keluar' ? 'bg-[#EA580C] text-white shadow-sm' : 'text-[#64748B] hover:text-[#EA580C]'"
-                        class="px-5 py-2.5 rounded-lg text-sm font-bold transition">
-                    - Catat Barang Keluar
-                </button>
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-orange-100">
+                <div class="inline-flex p-1 rounded-xl bg-[#FFF7ED] border border-orange-100">
+                    <button type="button" @click="mode = 'masuk'"
+                            :class="mode === 'masuk' ? 'bg-[#EA580C] text-white shadow-sm' : 'text-[#64748B] hover:text-[#EA580C]'"
+                            class="px-5 py-2.5 rounded-lg text-sm font-bold transition">
+                        + Catat Barang Masuk
+                    </button>
+                    <button type="button" @click="mode = 'keluar'"
+                            :class="mode === 'keluar' ? 'bg-[#EA580C] text-white shadow-sm' : 'text-[#64748B] hover:text-[#EA580C]'"
+                            class="px-5 py-2.5 rounded-lg text-sm font-bold transition">
+                        - Catat Barang Keluar
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[#1E293B]">
+                        Kode Masuk Berikutnya: <strong class="font-mono text-[#16A34A]">{{ $nextInboundCode }}</strong>
+                    </span>
+                    <span class="px-3 py-1.5 rounded-xl bg-orange-50 border border-orange-200 text-[#1E293B]">
+                        Kode Keluar Berikutnya: <strong class="font-mono text-[#EA580C]">{{ $nextOutboundCode }}</strong>
+                    </span>
+                </div>
             </div>
 
             {{-- Form Barang Masuk --}}

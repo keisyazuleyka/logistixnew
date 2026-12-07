@@ -69,11 +69,6 @@ class TransactionHistoryController extends Controller
 
     public function show(Transaction $transaction)
     {
-        $user = Auth::user();
-        if (!$user->isAdmin() && (int) $transaction->user_id !== (int) $user->id && (int) $transaction->staff_logistic_id !== (int) $user->id) {
-            abort(403, 'Anda tidak memiliki akses ke detail transaksi ini.');
-        }
-
         $transaction->load(['item', 'supplier.supplierClass', 'user', 'staffLogistic', 'picker', 'packer', 'history', 'deliveryHistories.updater']);
 
         return view('transactions.show', [

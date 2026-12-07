@@ -7,6 +7,7 @@
     </x-slot>
 
     <x-slot name="headerActions">
+        <button type="button" onclick="window.print()" class="lx-btn-secondary !py-2 !px-3.5 !text-xs">Cetak Laporan</button>
         <a href="{{ route('laporan.export', array_merge(['type' => 'stok'], request()->query())) }}" class="lx-btn-primary !py-2 !px-3.5 !text-xs">Unduh CSV</a>
     </x-slot>
 
@@ -21,6 +22,19 @@
     @endphp
 
     <div class="space-y-6">
+        {{-- Kop Cetak Laporan --}}
+        <div class="print-only border-b-2 border-slate-800 pb-4 mb-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="{{ asset('images/logistix-logo.png') }}" alt="LOGISTIX" class="h-9 w-auto">
+                    <div>
+                        <h1 class="text-lg font-extrabold text-slate-900 uppercase">Laporan Mutasi Stok Gudang</h1>
+                        <p class="text-xs text-slate-600">Dicetak pada {{ now()->format('d/m/Y H:i') }} oleh {{ Auth::user()->full_name }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div x-data="{
             showAdvanced: {{ $hasAdvancedFilter ? 'true' : 'false' }},
             startDate: @js(request('start_date', '')),
@@ -36,7 +50,7 @@
                     this.invalidStart = true; this.invalidEnd = true;
                 }
             }
-        }" class="lx-card p-5 sm:p-6">
+        }" class="lx-card p-5 sm:p-6 no-print">
             <x-date-range-error :dateFilter="$dateFilter" />
 
             <form action="{{ route('laporan.index') }}" method="GET" @submit="validateSubmit($event)" class="space-y-4">

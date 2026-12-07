@@ -8,14 +8,17 @@ use App\Models\SupplierClass;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\StockTransactionService;
+use App\Services\TransactionCodeGenerator;
 use App\Support\DateRangeFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class StokController extends Controller
 {
-    public function __construct(private StockTransactionService $stockTransactionService)
-    {
+    public function __construct(
+        private StockTransactionService $stockTransactionService,
+        private TransactionCodeGenerator $codeGenerator
+    ) {
     }
 
     public function index(Request $request)
@@ -76,6 +79,8 @@ class StokController extends Controller
             'dateFilter' => $dateFilter,
             'deliveryStatuses' => Transaction::DELIVERY_STATUSES,
             'transactionStatuses' => Transaction::TRANSACTION_STATUSES,
+            'nextInboundCode' => $this->codeGenerator->previewNext('masuk'),
+            'nextOutboundCode' => $this->codeGenerator->previewNext('keluar'),
         ]);
     }
 

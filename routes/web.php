@@ -118,12 +118,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 // --- RUTE ROLE: STAFF LOGISTIC ---
 Route::middleware(['auth', 'role:staff_logistic'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('/dashboard', [StaffLogisticController::class, 'dashboard'])->name('dashboard');
+    Route::get('/items', [StaffLogisticController::class, 'items'])->name('items');
 
     Route::get('/incoming', [StaffLogisticController::class, 'incoming'])->name('incoming');
     Route::post('/incoming', [StaffLogisticController::class, 'storeIncoming'])->name('incoming.store');
 
     Route::get('/outgoing', [StaffLogisticController::class, 'outgoing'])->name('outgoing');
     Route::post('/outgoing', [StaffLogisticController::class, 'storeOutgoing'])->name('outgoing.store');
+
+    Route::get('/daily-report', [StaffLogisticController::class, 'dailyReport'])->name('daily-report');
+    Route::get('/daily-report/export', [StaffLogisticController::class, 'exportDailyReport'])->name('daily-report.export');
 
     Route::get('/picking-packing', [StaffLogisticController::class, 'pickingPacking'])->name('picking');
     Route::post('/picking-packing/{transaction}/pick', [StaffLogisticController::class, 'markPicked'])->name('picking.pick');

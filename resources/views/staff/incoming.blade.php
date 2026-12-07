@@ -1,9 +1,14 @@
-<x-app-layout title="Barang Masuk">
+<x-app-layout title="Input Stok Masuk">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Catat Barang Masuk</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Catat barang yang diterima dari supplier. Kode dan riwayat stok dibuat otomatis.</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Input Stok Masuk (Barang Datang dari Supplier)</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Catat penerimaan barang masuk. Kode transaksi IN-YYYYMMDD-XXX dan riwayat mutasi dibuat otomatis.</p>
         </div>
+    </x-slot>
+
+    <x-slot name="headerActions">
+        <a href="{{ route('staff.items') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">Cek Stok Barang</a>
+        <a href="{{ route('staff.daily-report') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">Laporan Harian</a>
     </x-slot>
 
     <div class="space-y-6">
@@ -16,72 +21,84 @@
             </div>
         @endif
 
-        <div class="lx-card p-6 border-t-4 border-t-[#EA580C]">
-            <h2 class="text-base font-bold text-[#1E293B] mb-4">Formulir Barang Masuk &amp; Data Pengantar</h2>
+        <div class="lx-card p-6 border-t-4 border-t-[#16A34A]">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-orange-100">
+                <div>
+                    <h2 class="text-base font-bold text-[#1E293B]">Formulir Penerimaan Stok Masuk</h2>
+                    <p class="text-xs text-[#64748B]">Urutan kode harian otomatis: <span class="font-mono font-semibold">IN-{{ now()->format('Ymd') }}-001</span>, <span class="font-mono font-semibold">IN-{{ now()->format('Ymd') }}-002</span>, dst.</p>
+                </div>
+                <div class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-right">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-[#16A34A]">Kode Otomatis Berikutnya</span>
+                    <span class="font-mono text-sm font-extrabold text-[#1E293B]">{{ $nextInboundCode }}</span>
+                </div>
+            </div>
+
             <form action="{{ route('staff.incoming.store') }}" method="POST" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                 @csrf
 
                 <div>
                     <label for="in_item" class="lx-label">Pilih Barang</label>
                     <select id="in_item" name="item_id" class="lx-input" required>
-                        <option value="" disabled selected>Pilih Barang...</option>
+                        <option value="" disabled {{ old('item_id', $preselectedItemId) ? '' : 'selected' }}>Pilih Barang...</option>
                         @foreach($items as $item)
-                            <option value="{{ $item->id }}">{{ $item->kode_barang }} — {{ $item->nama_barang }} (Stok: {{ $item->stok }})</option>
+                            <option value="{{ $item->id }}" {{ (string) old('item_id', $preselectedItemId) === (string) $item->id ? 'selected' : '' }}>
+                                {{ $item->kode_barang }} — {{ $item->nama_barang }} (Stok: {{ $item->stok }})
+                            </option>
                         @endforeach
                     </select>
                 </div>
 
                 <div>
-                    <label for="in_supplier" class="lx-label">Supplier</label>
+                    <label for="in_supplier" class="lx-label">Supplier Pengirim</label>
                     <select id="in_supplier" name="supplier_id" class="lx-input">
                         <option value="">Tanpa Supplier</option>
                         @foreach($suppliers as $sup)
-                            <option value="{{ $sup->id }}">{{ $sup->nama_supplier }} [{{ $sup->class_name }}]</option>
+                            <option value="{{ $sup->id }}" {{ (string) old('supplier_id') === (string) $sup->id ? 'selected' : '' }}>{{ $sup->nama_supplier }} [{{ $sup->class_name }}]</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div>
                     <label for="in_qty" class="lx-label">Jumlah Masuk</label>
-                    <input id="in_qty" type="number" name="jumlah" min="1" class="lx-input" placeholder="0" required>
+                    <input id="in_qty" type="number" name="jumlah" min="1" value="{{ old('jumlah') }}" class="lx-input" placeholder="0" required>
                 </div>
 
                 <div>
                     <label for="in_cond" class="lx-label">Kondisi Barang</label>
                     <select id="in_cond" name="kondisi_barang" class="lx-input" required>
                         @foreach($conditions as $c)
-                            <option value="{{ $c }}">{{ $c }}</option>
+                            <option value="{{ $c }}" {{ old('kondisi_barang') === $c ? 'selected' : '' }}>{{ $c }}</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div>
-                    <label for="in_courier" class="lx-label">Nama Petugas Pengantar</label>
-                    <input id="in_courier" type="text" name="delivery_personnel_name" class="lx-input" placeholder="Nama pengantar (opsional)">
+                    <label for="in_courier" class="lx-label">Nama Pengantar Barang</label>
+                    <input id="in_courier" type="text" name="delivery_personnel_name" value="{{ old('delivery_personnel_name') }}" class="lx-input" placeholder="Nama sopir / kurir (opsional)">
                 </div>
 
                 <div>
                     <label for="in_company" class="lx-label">Perusahaan / Ekspedisi</label>
-                    <input id="in_company" type="text" name="delivery_company" class="lx-input" placeholder="JNE / Armada Supplier">
+                    <input id="in_company" type="text" name="delivery_company" value="{{ old('delivery_company') }}" class="lx-input" placeholder="JNE / Armada Supplier">
                 </div>
 
                 <div>
                     <label for="in_contact" class="lx-label">Kontak Pengantar</label>
-                    <input id="in_contact" type="text" name="delivery_contact" class="lx-input" placeholder="0812xxxx">
+                    <input id="in_contact" type="text" name="delivery_contact" value="{{ old('delivery_contact') }}" class="lx-input" placeholder="0812xxxx">
                 </div>
 
                 <div>
                     <label for="in_ref" class="lx-label">Nomor Surat Jalan</label>
-                    <input id="in_ref" type="text" name="shipment_reference" class="lx-input" placeholder="SJ-001">
+                    <input id="in_ref" type="text" name="shipment_reference" value="{{ old('shipment_reference') }}" class="lx-input" placeholder="SJ-001">
                 </div>
 
                 <div class="sm:col-span-2 lg:col-span-3">
-                    <label for="in_notes" class="lx-label">Catatan Pemeriksaan</label>
-                    <input id="in_notes" type="text" name="keterangan" class="lx-input" placeholder="Catatan kondisi barang atau serah terima">
+                    <label for="in_notes" class="lx-label">Catatan Penerimaan</label>
+                    <input id="in_notes" type="text" name="keterangan" value="{{ old('keterangan') }}" class="lx-input" placeholder="Catatan kondisi barang atau serah terima">
                 </div>
 
                 <div>
-                    <button type="submit" class="lx-btn-primary w-full">Simpan Barang Masuk</button>
+                    <button type="submit" class="lx-btn-primary w-full">Simpan Stok Masuk</button>
                 </div>
             </form>
         </div>
@@ -143,7 +160,7 @@
 
         <div class="lx-card overflow-hidden">
             <div class="p-5 border-b border-orange-100">
-                <h2 class="text-base font-bold text-[#1E293B]">Daftar Barang Masuk ({{ $transactions->total() }})</h2>
+                <h2 class="text-base font-bold text-[#1E293B]">Daftar Transaksi Stok Masuk ({{ $transactions->total() }})</h2>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -177,7 +194,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="px-6 py-10 text-center text-sm text-[#64748B]">Belum ada data barang masuk.</td></tr>
+                            <tr><td colspan="7" class="px-6 py-10 text-center text-sm text-[#64748B]">Belum ada data stok masuk.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

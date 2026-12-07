@@ -9,7 +9,7 @@
 - `tests/Feature/WmsMasterFeaturesTest.php`
 - Live HTTP Verification (`http://127.0.0.1:8000`)
 
-**Overall Result**: 25/25 automated feature tests PASSED (220 assertions); live HTTP login, route & authorization checks returned expected HTTP 200 / 403 responses.
+**Overall Result**: 26/26 automated feature tests PASSED (260 assertions); live HTTP login, route & authorization checks returned expected HTTP 200 / 403 responses.
 
 ---
 
@@ -74,6 +74,7 @@
 | `WMS-04` | Notifications & Isolation | Trigger `LOW_STOCK`, repeat low-stock outbound (deduplication), trigger `OUT_OF_STOCK`, restock to `normal`, test `notifications.read` cross-staff `403` & `read-all` | Transition alerts fire once until recovery; personal notifications isolated per `recipient_id` | Cross-staff `notifications.read` returned `403`; deduplication & `read-all` verified | PASS |
 | `WMS-05` | Adjustment Request & Reject | Staff submits physical check (`stok_fisik=8`), Admin rejects with `admin_notes` | Stock unchanged while pending (`10`); rejection keeps stock at `10` and notifies Staff with reason | `adj->status === 'rejected'`; Staff notification included rejection reason | PASS |
 | `WMS-06` | Safe Delete (`Class Supplier` & `Category`) | Attempt delete on used `SupplierClass` and `Category`, plus create & delete unused `SupplierClass` | Used master records blocked with flash `error`; unused record deleted cleanly | Used records preserved in DB; unused `Sementara` class deleted | PASS |
+| `WMS-07` | Staff Core Duties: Read-Only Catalog, Daily Mutation Report & Sequential `IN`/`OUT` Codes | Open `/staff/items` (verify read-only & 403 on item mutations), record 2 inbound & 2 outbound via Staff routes, verify `IN-YYYYMMDD-001/002` & `OUT-YYYYMMDD-001/002`, immutable `TransactionHistory`, and `/staff/daily-report` print/CSV | Sequential daily codes & immutable automatic history created; read-only catalog & daily mutation report render HTTP 200 | `IN-...-001/002` & `OUT-...-001/002` verified; tamper attempt ignored; daily report & CSV export HTTP 200 | PASS |
 
 ---
 

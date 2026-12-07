@@ -1,12 +1,28 @@
-<x-app-layout title="Riwayat Transaksi">
+<x-app-layout title="Riwayat Transaksi Otomatis">
     <x-slot name="header">
         <div>
-            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Riwayat Transaksi Gudang</h1>
-            <p class="text-xs text-[#64748B] hidden sm:block">Catatan otomatis setiap perubahan stok beserta kode, jumlah sebelum/sesudah, dan petugas</p>
+            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Riwayat Transaksi Otomatis Gudang</h1>
+            <p class="text-xs text-[#64748B] hidden sm:block">Catatan mutasi stok otomatis yang tidak dapat diubah beserta kode IN/OUT, stok awal → akhir, dan petugas</p>
         </div>
     </x-slot>
 
+    <x-slot name="headerActions">
+        <button type="button" onclick="window.print()" class="lx-btn-secondary !py-2 !px-3.5 !text-xs">Cetak Riwayat</button>
+    </x-slot>
+
     <div class="space-y-6">
+        <div class="print-only border-b-2 border-slate-800 pb-4 mb-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <img src="{{ asset('images/logistix-logo.png') }}" alt="LOGISTIX" class="h-9 w-auto">
+                    <div>
+                        <h1 class="text-lg font-extrabold text-slate-900 uppercase">Riwayat Transaksi Otomatis Gudang</h1>
+                        <p class="text-xs text-slate-600">Dicetak pada {{ now()->format('d/m/Y H:i') }} oleh {{ Auth::user()->full_name }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div x-data="{
             startDate: @js(request('start_date', '')),
             endDate: @js(request('end_date', '')),
@@ -21,7 +37,7 @@
                     this.invalidStart = true; this.invalidEnd = true;
                 }
             }
-        }" class="lx-card p-5">
+        }" class="lx-card p-5 no-print">
             <x-date-range-error :dateFilter="$dateFilter" />
 
             <form action="{{ route('admin.transactions.history') }}" method="GET" @submit="validateSubmit($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">

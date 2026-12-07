@@ -10,35 +10,36 @@
     </x-slot>
 
     <x-slot name="headerActions">
-        <a href="{{ route('staff.incoming') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">+ Barang Masuk</a>
-        <a href="{{ route('staff.outgoing') }}" class="lx-btn-primary !py-2 !px-3.5 !text-xs">- Barang Keluar</a>
+        <a href="{{ route('staff.daily-report') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">Laporan Harian</a>
+        <a href="{{ route('staff.incoming') }}" class="lx-btn-secondary !py-2 !px-3 !text-xs">+ Stok Masuk</a>
+        <a href="{{ route('staff.outgoing') }}" class="lx-btn-primary !py-2 !px-3.5 !text-xs">- Stok Keluar</a>
     </x-slot>
 
     <div class="space-y-6">
-        {{-- 4 Kartu Tugas Utama (Ringkas & Langsung Bisa Diklik) --}}
+        {{-- 4 Kartu Tugas Utama Staff Gudang --}}
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <a href="{{ route('staff.incoming') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-[#16A34A] block">
-                <span class="text-xs font-semibold text-[#64748B]">Barang Masuk Saya</span>
+                <span class="text-xs font-semibold text-[#64748B]">Input Stok Masuk</span>
                 <div class="text-2xl font-extrabold text-[#16A34A] mt-1.5">{{ $myInboundCount }} <span class="text-sm font-medium text-[#64748B]">transaksi</span></div>
-                <p class="text-xs text-[#64748B] mt-1">Hari ini: +{{ $myInboundToday }} unit • Catat baru →</p>
+                <p class="text-xs text-[#64748B] mt-1">Hari ini: +{{ $myInboundToday }} unit dari supplier →</p>
             </a>
 
             <a href="{{ route('staff.outgoing') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-[#EA580C] block">
-                <span class="text-xs font-semibold text-[#64748B]">Barang Keluar Saya</span>
+                <span class="text-xs font-semibold text-[#64748B]">Input Stok Keluar</span>
                 <div class="text-2xl font-extrabold text-[#EA580C] mt-1.5">{{ $myOutboundCount }} <span class="text-sm font-medium text-[#64748B]">transaksi</span></div>
-                <p class="text-xs text-[#64748B] mt-1">Hari ini: -{{ $myOutboundToday }} unit • Kirim baru →</p>
+                <p class="text-xs text-[#64748B] mt-1">Hari ini: -{{ $myOutboundToday }} unit diambil/dikirim →</p>
             </a>
 
-            <a href="{{ route('staff.picking') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-[#F59E0B] block">
-                <span class="text-xs font-semibold text-[#64748B]">Antrean Siapkan &amp; Kemas</span>
-                <div class="text-2xl font-extrabold text-[#1E293B] mt-1.5">{{ $pendingPicking }} <span class="text-sm font-medium text-[#64748B]">pesanan</span></div>
-                <p class="text-xs text-[#EA580C] font-semibold mt-1">Proses sekarang →</p>
+            <a href="{{ route('staff.items') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-[#F59E0B] block">
+                <span class="text-xs font-semibold text-[#64748B]">Daftar Barang (Cek Stok)</span>
+                <div class="text-2xl font-extrabold text-[#1E293B] mt-1.5">{{ $items->total() }} <span class="text-sm font-medium text-[#64748B]">jenis</span></div>
+                <p class="text-xs text-[#EA580C] font-semibold mt-1">Mode hanya baca / cek stok →</p>
             </a>
 
-            <a href="{{ route('staff.deliveries') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-slate-700 block">
-                <span class="text-xs font-semibold text-[#64748B]">Pengiriman &amp; Cek Stok</span>
-                <div class="text-2xl font-extrabold text-[#1E293B] mt-1.5">{{ $activeDeliveries }} <span class="text-sm font-medium text-[#64748B]">dikirim</span></div>
-                <p class="text-xs text-[#64748B] mt-1">{{ $myPendingAdjustments }} cek stok menunggu Admin</p>
+            <a href="{{ route('staff.daily-report') }}" class="lx-card lx-card-hover p-5 border-l-4 border-l-slate-700 block">
+                <span class="text-xs font-semibold text-[#64748B]">Laporan Mutasi Harian</span>
+                <div class="text-lg font-extrabold text-[#1E293B] mt-2">Lihat &amp; Cetak</div>
+                <p class="text-xs text-[#64748B] mt-1">{{ $pendingPicking }} kemas • {{ $activeDeliveries }} dikirim →</p>
             </a>
         </div>
 

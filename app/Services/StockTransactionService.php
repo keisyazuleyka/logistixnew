@@ -215,7 +215,7 @@ class StockTransactionService
                     'item_id' => $item->id,
                     'jenis' => $jenis,
                     'jumlah' => abs($diff),
-                    'keterangan' => "Approved Stock Adjustment: {$adj->alasan}",
+                    'keterangan' => "Penyesuaian Stok Disetujui: {$adj->alasan}",
                     'status_transaksi' => 'selesai',
                 ]);
 

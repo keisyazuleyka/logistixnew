@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Models\AppNotification;
+use App\Models\Category;
 use App\Models\DeliveryHistory;
 use App\Models\Item;
 use App\Models\StockAdjustment;
@@ -13,6 +14,7 @@ use App\Models\Transaction;
 use App\Models\TransactionHistory;
 use App\Services\NotificationService;
 use App\Services\StockTransactionService;
+use App\Services\TransactionCodeGenerator;
 use App\Support\DateRangeFilter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -23,7 +25,8 @@ class StaffLogisticController extends Controller
 {
     public function __construct(
         private StockTransactionService $stockTransactionService,
-        private NotificationService $notificationService
+        private NotificationService $notificationService,
+        private TransactionCodeGenerator $codeGenerator
     ) {
     }
 
@@ -208,6 +211,8 @@ class StaffLogisticController extends Controller
             'dateFilter' => $dateFilter,
             'globalMin' => SystemSetting::defaultMinStock(),
             'globalMax' => SystemSetting::defaultMaxStock(),
+            'nextInboundCode' => $this->codeGenerator->previewNext('masuk'),
+            'preselectedItemId' => $request->query('preset_item_id'),
         ]);
     }
 
@@ -272,6 +277,8 @@ class StaffLogisticController extends Controller
             'dateFilter' => $dateFilter,
             'globalMin' => SystemSetting::defaultMinStock(),
             'globalMax' => SystemSetting::defaultMaxStock(),
+            'nextOutboundCode' => $this->codeGenerator->previewNext('keluar'),
+            'preselectedItemId' => $request->query('preset_item_id'),
         ]);
     }
 
@@ -499,11 +506,13 @@ class StaffLogisticController extends Controller
     {
         $userId = Auth::id();
         $dateFilter = DateRangeFilter::parse($request);
+        $scope = $request->query('scope', 'all');
 
-        // Staff Logistic only sees their own transaction history
-        $query = TransactionHistory::with(['item', 'supplier', 'transaction'])
-            ->where('user_id', $userId)
-            ->latest();
+        $query = TransactionHistory::with(['item', 'supplier', 'transaction'])->latest();
+
+        if ($scope === 'mine') {
+            $query->where('user_id', $userId);
+        }
 
         if ($dateFilter['valid']) {
             if ($dateFilter['start_date']) {
@@ -519,6 +528,7 @@ class StaffLogisticController extends Controller
             $query->where(function ($sub) use ($q) {
                 $sub->where('transaction_code', 'like', "%{$q}%")
                     ->orWhere('product_name', 'like', "%{$q}%")
+                    ->orWhere('product_code', 'like', "%{$q}%")
                     ->orWhere('delivery_personnel_name', 'like', "%{$q}%");
             });
         }
@@ -535,6 +545,10 @@ class StaffLogisticController extends Controller
             $query->where('item_id', $request->item_id);
         }
 
+        $countInbound = (clone $query)->where('transaction_type', 'inbound')->count();
+        $countOutbound = (clone $query)->where('transaction_type', 'outbound')->count();
+        $countAdjustment = (clone $query)->where('transaction_type', 'adjustment')->count();
+
         $myLogs = ActivityLog::where('user_id', $userId)->latest()->take(25)->get();
 
         return view('staff.history', [
@@ -543,7 +557,187 @@ class StaffLogisticController extends Controller
             'items' => Item::orderBy('nama_barang')->get(),
             'transactionStatuses' => Transaction::TRANSACTION_STATUSES,
             'dateFilter' => $dateFilter,
+            'scope' => $scope,
+            'countInbound' => $countInbound,
+            'countOutbound' => $countOutbound,
+            'countAdjustment' => $countAdjustment,
         ]);
+    }
+
+    public function items(Request $request)
+    {
+        $globalMin = SystemSetting::defaultMinStock();
+        $globalMax = SystemSetting::defaultMaxStock();
+
+        $allItems = Item::with(['category', 'supplier'])->orderBy('kode_barang')->get();
+        $countTersedia = $allItems->filter(fn (Item $it) => $it->getStockLevel($globalMin, $globalMax) === Item::LEVEL_IN_STOCK)->count();
+        $countMenipis = $allItems->filter(fn (Item $it) => $it->getStockLevel($globalMin, $globalMax) === Item::LEVEL_LOW_STOCK)->count();
+        $countHabis = $allItems->filter(fn (Item $it) => $it->getStockLevel($globalMin, $globalMax) === Item::LEVEL_OUT_OF_STOCK)->count();
+
+        $filtered = $allItems;
+
+        if ($request->filled('q')) {
+            $q = strtolower(trim((string) $request->q));
+            $filtered = $filtered->filter(function (Item $item) use ($q) {
+                return str_contains(strtolower($item->nama_barang), $q)
+                    || str_contains(strtolower($item->kode_barang), $q)
+                    || str_contains(strtolower($item->deskripsi ?? ''), $q);
+            });
+        }
+
+        if ($request->filled('kategori') && $request->kategori !== 'all') {
+            $filtered = $filtered->filter(fn (Item $item) => $item->kategori === $request->kategori);
+        }
+
+        if ($request->filled('supplier_id') && $request->supplier_id !== 'all') {
+            $filtered = $filtered->filter(fn (Item $item) => (int) $item->supplier_id === (int) $request->supplier_id);
+        }
+
+        $selectedStockLevel = $request->get('stock_level', 'all');
+        if ($selectedStockLevel !== 'all' && in_array($selectedStockLevel, Item::STOCK_LEVELS, true)) {
+            $filtered = $filtered->filter(fn (Item $item) => $item->getStockLevel($globalMin, $globalMax) === $selectedStockLevel);
+        }
+
+        $filtered = $filtered->values();
+        $perPage = 15;
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $items = new LengthAwarePaginator(
+            $filtered->forPage($page, $perPage)->values(),
+            $filtered->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        return view('staff.items', [
+            'items' => $items,
+            'totalJenis' => $allItems->count(),
+            'totalUnit' => $allItems->sum('stok'),
+            'countTersedia' => $countTersedia,
+            'countMenipis' => $countMenipis,
+            'countHabis' => $countHabis,
+            'categories' => Category::orderBy('name')->get(),
+            'suppliers' => Supplier::orderBy('nama_supplier')->get(),
+            'selectedStockLevel' => $selectedStockLevel,
+            'globalMin' => $globalMin,
+            'globalMax' => $globalMax,
+        ]);
+    }
+
+    public function dailyReport(Request $request)
+    {
+        $hasExplicitDate = $request->has('start_date') || $request->has('end_date') || $request->has('period');
+        $period = $request->query('period', $hasExplicitDate ? 'custom' : 'today');
+
+        if ($period === 'today' && !$request->filled('start_date') && !$request->filled('end_date')) {
+            $today = Carbon::today()->toDateString();
+            $request->merge(['start_date' => $today, 'end_date' => $today]);
+        } elseif ($period === '7days' && !$request->filled('start_date') && !$request->filled('end_date')) {
+            $request->merge([
+                'start_date' => Carbon::today()->subDays(6)->toDateString(),
+                'end_date' => Carbon::today()->toDateString(),
+            ]);
+        }
+
+        $dateFilter = DateRangeFilter::parse($request);
+        $query = $this->buildDailyReportQuery($request, $dateFilter);
+
+        $totalTransaksi = (clone $query)->count();
+        $totalMasuk = (int) (clone $query)->where('jenis', 'masuk')->sum('jumlah');
+        $totalKeluar = (int) (clone $query)->where('jenis', 'keluar')->sum('jumlah');
+
+        return view('staff.daily-report', [
+            'transactions' => $query->paginate(25)->withQueryString(),
+            'totalTransaksi' => $totalTransaksi,
+            'totalMasuk' => $totalMasuk,
+            'totalKeluar' => $totalKeluar,
+            'selisihBersih' => $totalMasuk - $totalKeluar,
+            'dateFilter' => $dateFilter,
+            'period' => $period,
+            'items' => Item::orderBy('nama_barang')->get(),
+            'suppliers' => Supplier::orderBy('nama_supplier')->get(),
+            'warehouseName' => SystemSetting::getValue('warehouse_name', 'LogisTix Gudang Utama'),
+        ]);
+    }
+
+    public function exportDailyReport(Request $request)
+    {
+        $dateFilter = DateRangeFilter::parse($request);
+        $query = $this->buildDailyReportQuery($request, $dateFilter);
+        $filename = 'Laporan_Mutasi_Harian_' . date('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'Kode Transaksi',
+                'Waktu',
+                'Kode Barang',
+                'Nama Barang',
+                'Jenis Mutasi',
+                'Jumlah',
+                'Stok Sebelum',
+                'Stok Sesudah',
+                'Supplier / Tujuan',
+                'Pengantar / Kurir',
+                'Petugas Pencatat',
+            ]);
+
+            foreach ($query->get() as $tx) {
+                fputcsv($out, [
+                    $tx->transaction_code ?? ('TX-' . $tx->id),
+                    $tx->created_at?->format('Y-m-d H:i:s'),
+                    $tx->item->kode_barang ?? '-',
+                    $tx->item->nama_barang ?? '-',
+                    $tx->jenis === 'masuk' ? 'Stok Masuk' : 'Stok Keluar',
+                    $tx->jumlah,
+                    $tx->history->previous_stock ?? '-',
+                    $tx->history->new_stock ?? '-',
+                    $tx->jenis === 'masuk' ? ($tx->supplier->nama_supplier ?? '-') : ($tx->destination ?: '-'),
+                    $tx->delivery_personnel_name ?: '-',
+                    $tx->user->full_name ?? 'Sistem',
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function buildDailyReportQuery(Request $request, array $dateFilter)
+    {
+        $query = Transaction::with(['item', 'supplier', 'user', 'history'])->latest();
+
+        if ($dateFilter['valid']) {
+            if ($dateFilter['start_date']) {
+                $query->whereDate('created_at', '>=', $dateFilter['start_date']);
+            }
+            if ($dateFilter['end_date']) {
+                $query->whereDate('created_at', '<=', $dateFilter['end_date']);
+            }
+        }
+
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
+            $query->where(function ($sub) use ($q) {
+                $sub->where('transaction_code', 'like', "%{$q}%")
+                    ->orWhere('shipment_reference', 'like', "%{$q}%")
+                    ->orWhere('delivery_personnel_name', 'like', "%{$q}%")
+                    ->orWhereHas('item', fn ($iq) => $iq->where('nama_barang', 'like', "%{$q}%")->orWhere('kode_barang', 'like', "%{$q}%"));
+            });
+        }
+
+        if ($request->filled('jenis') && in_array($request->jenis, ['masuk', 'keluar'], true)) {
+            $query->where('jenis', $request->jenis);
+        }
+
+        if ($request->filled('item_id') && $request->item_id !== 'all') {
+            $query->where('item_id', $request->item_id);
+        }
+
+        if ($request->filled('supplier_id') && $request->supplier_id !== 'all') {
+            $query->where('supplier_id', $request->supplier_id);
+        }
+
+        return $query;
     }
 
     public function stockChecks(Request $request)

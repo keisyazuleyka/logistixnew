@@ -82,5 +82,30 @@ class TransactionCodeGenerator
             }
         }
     }
+
+    /**
+     * Preview the next daily transaction code without incrementing the database sequence.
+     */
+    public function previewNext(string $jenis, ?Carbon $date = null): string
+    {
+        $prefix = $jenis === 'masuk' ? 'IN' : 'OUT';
+        $tz = config('app.timezone', 'UTC');
+        $dateKey = ($date ? $date->copy()->setTimezone($tz) : Carbon::now($tz))->format('Ymd');
+
+        $seq = DB::table('transaction_sequences')
+            ->where('type', $prefix)
+            ->where('date_key', $dateKey)
+            ->value('last_number');
+
+        $likePattern = "{$prefix}-{$dateKey}-%";
+        $existingMax = Transaction::where('transaction_code', 'like', $likePattern)
+            ->pluck('transaction_code')
+            ->map(fn ($code) => (int) substr((string) $code, -3))
+            ->max() ?? 0;
+
+        $nextNum = max((int) $seq, (int) $existingMax) + 1;
+
+        return sprintf('%s-%s-%03d', $prefix, $dateKey, $nextNum);
+    }
 }
 

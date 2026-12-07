@@ -300,5 +300,111 @@ class WmsMasterFeaturesTest extends TestCase
             ->assertSessionHas('error');
         $this->assertDatabaseHas('categories', ['id' => $usedCat->id]);
     }
+
+    public function test_staff_read_only_catalog_daily_mutation_report_and_sequential_in_out_codes(): void
+    {
+        $todayKey = Carbon::now(config('app.timezone', 'UTC'))->format('Ymd');
+
+        // 1. Staff views read-only item catalog (cek stok) & cannot create/edit/delete master items
+        $this->actingAs($this->staffA)
+            ->get(route('staff.items'))
+            ->assertOk()
+            ->assertSee('Daftar Barang (Cek Stok)')
+            ->assertSee('Mode Hanya Baca')
+            ->assertSee('Mouse Wireless Logitech');
+
+        $this->actingAs($this->staffA)->post(route('barang.store'), ['nama_barang' => 'X'])->assertForbidden();
+        $this->actingAs($this->staffA)->put(route('barang.update', $this->item->id), ['nama_barang' => 'X'])->assertForbidden();
+        $this->actingAs($this->staffA)->delete(route('barang.destroy', $this->item->id))->assertForbidden();
+
+        // 2. Preview shows IN-YYYYMMDD-001 and OUT-YYYYMMDD-001 before first transactions
+        $this->actingAs($this->staffA)
+            ->get(route('staff.incoming'))
+            ->assertOk()
+            ->assertSee("IN-{$todayKey}-001");
+
+        $this->actingAs($this->staffA)
+            ->get(route('staff.outgoing'))
+            ->assertOk()
+            ->assertSee("OUT-{$todayKey}-001");
+
+        // 3. Submit 2 inbound & 2 outbound transactions via Staff HTTP endpoints
+        $this->actingAs($this->staffA)->post(route('staff.incoming.store'), [
+            'item_id' => $this->item->id,
+            'supplier_id' => $this->supplier->id,
+            'jumlah' => 5, // 10 -> 15
+            'kondisi_barang' => 'Baik',
+        ])->assertRedirect(route('staff.incoming'));
+
+        $this->actingAs($this->staffA)->post(route('staff.outgoing.store'), [
+            'item_id' => $this->item->id,
+            'jumlah' => 3, // 15 -> 12
+            'delivery_personnel_name' => 'Pak Budi',
+            'delivery_date' => now()->toDateString(),
+            'destination' => 'Divisi Operasional',
+            'delivery_status' => 'Menunggu Picking',
+        ])->assertRedirect(route('staff.outgoing'));
+
+        $this->actingAs($this->staffA)->post(route('staff.incoming.store'), [
+            'item_id' => $this->item->id,
+            'supplier_id' => $this->supplier->id,
+            'jumlah' => 8, // 12 -> 20
+            'kondisi_barang' => 'Baik',
+        ])->assertRedirect(route('staff.incoming'));
+
+        $this->actingAs($this->staffA)->post(route('staff.outgoing.store'), [
+            'item_id' => $this->item->id,
+            'jumlah' => 4, // 20 -> 16
+            'delivery_personnel_name' => 'Kurir Andi',
+            'delivery_date' => now()->toDateString(),
+            'destination' => 'Cabang Bekasi',
+            'delivery_status' => 'Siap Kirim',
+        ])->assertRedirect(route('staff.outgoing'));
+
+        $codes = Transaction::orderBy('id')->pluck('transaction_code')->all();
+        $this->assertSame([
+            "IN-{$todayKey}-001",
+            "OUT-{$todayKey}-001",
+            "IN-{$todayKey}-002",
+            "OUT-{$todayKey}-002",
+        ], $codes);
+
+        // Next preview advances to 003
+        $generator = app(TransactionCodeGenerator::class);
+        $this->assertSame("IN-{$todayKey}-003", $generator->previewNext('masuk'));
+        $this->assertSame("OUT-{$todayKey}-003", $generator->previewNext('keluar'));
+
+        // 4. Automatic Transaction History is complete & immutable on core stock fields
+        $this->assertSame(4, TransactionHistory::count());
+        $firstHistory = TransactionHistory::where('transaction_code', "IN-{$todayKey}-001")->firstOrFail();
+        $this->assertSame(10, $firstHistory->previous_stock);
+        $this->assertSame(15, $firstHistory->new_stock);
+
+        $firstHistory->update(['previous_stock' => 999, 'new_stock' => 999, 'transaction_code' => 'TAMPER']);
+        $this->assertSame(10, $firstHistory->fresh()->previous_stock);
+        $this->assertSame(15, $firstHistory->fresh()->new_stock);
+        $this->assertSame("IN-{$todayKey}-001", $firstHistory->fresh()->transaction_code);
+
+        $this->actingAs($this->staffA)
+            ->get(route('staff.history'))
+            ->assertOk()
+            ->assertSee("IN-{$todayKey}-001")
+            ->assertSee("OUT-{$todayKey}-001")
+            ->assertSee("IN-{$todayKey}-002")
+            ->assertSee("OUT-{$todayKey}-002");
+
+        // 5. Daily Mutation Report (Lihat / Cetak & CSV Export)
+        $this->actingAs($this->staffA)
+            ->get(route('staff.daily-report'))
+            ->assertOk()
+            ->assertSee('Laporan Mutasi Harian')
+            ->assertSee('Cetak Laporan')
+            ->assertSee("IN-{$todayKey}-001")
+            ->assertSee("OUT-{$todayKey}-002");
+
+        $csvResp = $this->actingAs($this->staffA)->get(route('staff.daily-report.export'));
+        $csvResp->assertOk();
+        $this->assertStringContainsString('text/csv', $csvResp->headers->get('content-type'));
+    }
 }
 
