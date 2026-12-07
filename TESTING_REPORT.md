@@ -9,7 +9,7 @@
 - `tests/Feature/WmsMasterFeaturesTest.php`
 - Live HTTP Verification (`http://127.0.0.1:8000`)
 
-**Overall Result**: 26/26 automated feature tests PASSED (260 assertions); live HTTP login, route & authorization checks returned expected HTTP 200 / 403 responses.
+**Overall Result**: 27/27 automated feature tests PASSED (266 assertions); live HTTP login, route & authorization checks returned expected HTTP 200 / 403 responses.
 
 ---
 
@@ -75,6 +75,7 @@
 | `WMS-05` | Adjustment Request & Reject | Staff submits physical check (`stok_fisik=8`), Admin rejects with `admin_notes` | Stock unchanged while pending (`10`); rejection keeps stock at `10` and notifies Staff with reason | `adj->status === 'rejected'`; Staff notification included rejection reason | PASS |
 | `WMS-06` | Safe Delete (`Class Supplier` & `Category`) | Attempt delete on used `SupplierClass` and `Category`, plus create & delete unused `SupplierClass` | Used master records blocked with flash `error`; unused record deleted cleanly | Used records preserved in DB; unused `Sementara` class deleted | PASS |
 | `WMS-07` | Staff Core Duties: Read-Only Catalog, Daily Mutation Report & Sequential `IN`/`OUT` Codes | Open `/staff/items` (verify read-only & 403 on item mutations), record 2 inbound & 2 outbound via Staff routes, verify `IN-YYYYMMDD-001/002` & `OUT-YYYYMMDD-001/002`, immutable `TransactionHistory`, and `/staff/daily-report` print/CSV | Sequential daily codes & immutable automatic history created; read-only catalog & daily mutation report render HTTP 200 | `IN-...-001/002` & `OUT-...-001/002` verified; tamper attempt ignored; daily report & CSV export HTTP 200 | PASS |
+| `WMS-08` | Formatted Nominal (`harga`) & No Currency Conversion | Submit item creation with formatted `harga='57,000'` and render `/admin/barang` + `/admin/barang/create` | Formatted `57,000` normalized to `57000.0` in DB; `Rp 57,000` displayed; `Mata Uang` converter absent | `57000.0` saved in DB; `Rp 57,000` rendered; `'Mata Uang'` absent from UI | PASS |
 
 ---
 

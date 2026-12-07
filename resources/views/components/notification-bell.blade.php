@@ -78,12 +78,12 @@
          x-transition:leave="transition ease-in duration-100"
          x-transition:leave-start="opacity-100 scale-100"
          x-transition:leave-end="opacity-0 scale-95"
-         class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-orange-100 shadow-xl z-50 overflow-hidden">
+         class="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl bg-white border border-slate-200 shadow-xl z-50 overflow-hidden">
 
-        <div class="px-4 py-3 border-b border-orange-100 flex items-center justify-between bg-[#FFF7ED]">
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
             <div class="flex items-center gap-2">
-                <span class="text-sm font-bold text-[#1E293B]">Notifikasi</span>
-                <span x-show="unreadCount > 0" x-text="unreadCount + ' baru'" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#C2410C]"></span>
+                <span class="text-sm font-bold text-[#142B4A]">Notifikasi</span>
+                <span x-show="unreadCount > 0" x-text="unreadCount + ' baru'" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-[#EA580C]"></span>
             </div>
             <button x-show="unreadCount > 0" @click="markAllRead()" type="button" class="text-xs font-semibold text-[#EA580C] hover:underline">
                 Tandai Semua Dibaca
@@ -114,7 +114,7 @@
             </template>
         </div>
 
-        <div class="px-4 py-2.5 border-t border-orange-100 bg-[#FFF7ED] text-center">
+        <div class="px-4 py-2.5 border-t border-slate-200 bg-slate-50 text-center">
             <a href="{{ route('notifications.index') }}" class="text-xs font-bold text-[#EA580C] hover:underline">
                 Lihat Semua Notifikasi →
             </a>

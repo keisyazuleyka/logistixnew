@@ -115,20 +115,20 @@
 
         {{-- Ringkasan Angka Mutasi --}}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="lx-card p-4 border-l-4 border-l-[#EA580C]">
-                <span class="text-xs font-semibold text-[#64748B]">Jumlah Transaksi</span>
-                <div class="text-2xl font-extrabold text-[#1E293B] mt-1">{{ number_format($totalTransaksi) }}</div>
+            <div class="lx-card p-4">
+                <span class="text-xs font-medium text-slate-500">Jumlah Transaksi</span>
+                <div class="text-2xl font-extrabold text-[#142B4A] mt-1">{{ number_format($totalTransaksi) }}</div>
             </div>
-            <div class="lx-card p-4 border-l-4 border-l-[#16A34A]">
-                <span class="text-xs font-semibold text-[#64748B]">Total Stok Masuk</span>
+            <div class="lx-card p-4">
+                <span class="text-xs font-medium text-slate-500">Total Stok Masuk</span>
                 <div class="text-2xl font-extrabold text-[#16A34A] mt-1">+{{ number_format($totalMasuk) }} <span class="text-xs font-medium">unit</span></div>
             </div>
-            <div class="lx-card p-4 border-l-4 border-l-[#DC2626]">
-                <span class="text-xs font-semibold text-[#64748B]">Total Stok Keluar</span>
+            <div class="lx-card p-4">
+                <span class="text-xs font-medium text-slate-500">Total Stok Keluar</span>
                 <div class="text-2xl font-extrabold text-[#DC2626] mt-1">-{{ number_format($totalKeluar) }} <span class="text-xs font-medium">unit</span></div>
             </div>
-            <div class="lx-card p-4 border-l-4 border-l-slate-700">
-                <span class="text-xs font-semibold text-[#64748B]">Selisih Mutasi Bersih</span>
+            <div class="lx-card p-4">
+                <span class="text-xs font-medium text-slate-500">Selisih Mutasi Bersih</span>
                 <div class="text-2xl font-extrabold {{ $selisihBersih >= 0 ? 'text-[#16A34A]' : 'text-[#DC2626]' }} mt-1">
                     {{ $selisihBersih >= 0 ? '+' : '' }}{{ number_format($selisihBersih) }} <span class="text-xs font-medium">unit</span>
                 </div>
@@ -137,9 +137,9 @@
 
         {{-- Tabel Laporan Mutasi Harian --}}
         <div class="lx-card overflow-hidden">
-            <div class="p-5 border-b border-orange-100 flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-base font-bold text-[#1E293B]">Daftar Mutasi Stok ({{ $transactions->total() }} Transaksi)</h2>
-                <span class="text-xs text-[#64748B]">Format kode: IN-YYYYMMDD-XXX (Masuk) • OUT-YYYYMMDD-XXX (Keluar)</span>
+            <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-[#142B4A]">Daftar Mutasi Stok ({{ $transactions->total() }} Transaksi)</h2>
+                <span class="text-xs text-slate-500">Format kode: IN-YYYYMMDD-XXX • OUT-YYYYMMDD-XXX</span>
             </div>
 
             <div class="overflow-x-auto">

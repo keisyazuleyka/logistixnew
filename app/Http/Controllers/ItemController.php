@@ -10,7 +10,6 @@ use App\Models\SystemSetting;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\Http;
 
 class ItemController extends Controller
 {
@@ -65,38 +64,29 @@ class ItemController extends Controller
             $items = $query->paginate(15)->withQueryString();
         }
 
-        $currency = $request->get('currency', 'IDR');
-        $rate = 1;
-
-        if ($currency !== 'IDR') {
-            try {
-                $response = Http::timeout(4)->get('https://api.frankfurter.dev/v1/latest', [
-                    'base' => 'IDR',
-                    'symbols' => $currency,
-                ]);
-                if ($response->successful() && isset($response->json()['rates'][$currency])) {
-                    $rate = $response->json()['rates'][$currency];
-                }
-            } catch (\Throwable $e) {
-                $currency = 'IDR';
-                $rate = 1;
-            }
-        }
-
         return view('admin.barang.barang', compact(
             'items',
             'categories',
             'suppliers',
-            'currency',
-            'rate',
             'globalMin',
             'globalMax',
             'selectedStockLevel'
         ));
     }
 
+    private function normalizeNominal(mixed $value): string
+    {
+        $digits = preg_replace('/[^\d]/', '', (string) $value);
+
+        return $digits === '' ? '0' : $digits;
+    }
+
     public function store(Request $request)
     {
+        if ($request->has('harga')) {
+            $request->merge(['harga' => $this->normalizeNominal($request->input('harga'))]);
+        }
+
         $request->validate([
             'nama_barang' => 'required|string|max:255',
             'kategori' => 'required|string|exists:categories,name',
@@ -147,6 +137,10 @@ class ItemController extends Controller
 
     public function update(Request $request, $id)
     {
+        if ($request->has('harga')) {
+            $request->merge(['harga' => $this->normalizeNominal($request->input('harga'))]);
+        }
+
         $request->validate([
             'nama_barang' => 'required|string|max:255',
             'kategori' => 'required|string|exists:categories,name',

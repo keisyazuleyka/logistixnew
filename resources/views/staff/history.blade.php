@@ -26,10 +26,10 @@
         </div>
 
         {{-- Info Sistem Pencatatan Otomatis --}}
-        <div class="rounded-2xl border border-orange-200 bg-[#FFF7ED] px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
-            <div class="text-xs text-[#9A3412]">
-                <span class="font-bold">Pencatatan Otomatis Aktif:</span>
-                Setiap input stok masuk (<span class="font-mono font-bold">IN-YYYYMMDD-XXX</span>) dan stok keluar (<span class="font-mono font-bold">OUT-YYYYMMDD-XXX</span>) langsung merekam stok sebelum &amp; sesudah secara otomatis dan tidak dapat dimanipulasi.
+        <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+            <div class="text-xs text-slate-600">
+                <span class="font-bold text-[#142B4A]">Pencatatan Otomatis:</span>
+                Setiap transaksi <span class="font-mono font-bold text-[#142B4A]">IN-YYYYMMDD-XXX</span> dan <span class="font-mono font-bold text-[#142B4A]">OUT-YYYYMMDD-XXX</span> otomatis merekam stok awal &amp; akhir.
             </div>
             <div class="flex items-center gap-2 text-xs font-bold">
                 <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#16A34A] border border-emerald-200">Masuk: {{ $countInbound }}</span>
@@ -53,8 +53,8 @@
                 }
             }
         }" class="lx-card p-5 space-y-4 no-print">
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-orange-100">
-                <div class="inline-flex p-1 rounded-xl bg-[#FFF7ED] border border-orange-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+                <div class="inline-flex p-1 rounded-xl bg-slate-100">
                     <a href="{{ route('staff.history', array_merge(request()->except('page'), ['scope' => 'all'])) }}"
                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition {{ ($scope ?? 'all') === 'all' ? 'bg-[#EA580C] text-white shadow-xs' : 'text-[#64748B] hover:text-[#EA580C]' }}">
                         Semua Mutasi Gudang

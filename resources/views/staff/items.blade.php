@@ -16,10 +16,10 @@
 
     <div class="space-y-6">
         {{-- Keterangan Akses Hanya Baca --}}
-        <div class="rounded-2xl border border-orange-200 bg-[#FFF7ED] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-xs text-[#9A3412]">
-                <span class="font-bold">Mode Hanya Baca (Cek Stok):</span>
-                Anda dapat memeriksa stok dan langsung memilih barang untuk <strong>Input Stok Masuk</strong> atau <strong>Stok Keluar</strong>. Penambahan, pengubahan, dan penghapusan master barang dikelola oleh Admin.
+        <div class="rounded-2xl border border-slate-200 bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-600">
+                <span class="font-bold text-[#142B4A]">Mode Hanya Baca (Cek Stok):</span>
+                Anda dapat memeriksa stok dan langsung memilih barang untuk <strong>Input Stok Masuk</strong> atau <strong>Stok Keluar</strong>. Master barang dikelola oleh Admin.
             </div>
             <a href="{{ route('staff.stock-checks') }}" class="text-xs font-bold text-[#EA580C] hover:underline shrink-0">
                 Ada selisih fisik? Ajukan Cek Stok →
@@ -28,25 +28,25 @@
 
         {{-- Ringkasan Ketersediaan Stok --}}
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="lx-card p-4 border-l-4 border-l-[#EA580C]">
-                <span class="text-xs font-semibold text-[#64748B]">Total Jenis Barang</span>
-                <div class="text-2xl font-extrabold text-[#1E293B] mt-1">{{ number_format($totalJenis) }}</div>
-                <p class="text-[11px] text-[#64748B] mt-0.5">{{ number_format($totalUnit) }} total unit di gudang</p>
+            <div class="lx-card p-4">
+                <span class="text-xs font-medium text-slate-500">Total Jenis Barang</span>
+                <div class="text-2xl font-extrabold text-[#142B4A] mt-1">{{ number_format($totalJenis) }}</div>
+                <p class="text-[11px] text-slate-500 mt-0.5">{{ number_format($totalUnit) }} total unit di gudang</p>
             </div>
-            <div class="lx-card p-4 border-l-4 border-l-[#16A34A]">
-                <span class="text-xs font-semibold text-[#64748B]">Stok Tersedia</span>
+            <div class="lx-card p-4">
+                <span class="text-xs font-medium text-slate-500">Stok Tersedia</span>
                 <div class="text-2xl font-extrabold text-[#16A34A] mt-1">{{ number_format($countTersedia) }}</div>
-                <p class="text-[11px] text-[#64748B] mt-0.5">Stok aman di atas batas minimum</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Di atas batas minimum</p>
             </div>
-            <div class="lx-card p-4 border-l-4 border-l-[#F59E0B]">
-                <span class="text-xs font-semibold text-[#64748B]">Stok Menipis</span>
+            <div class="lx-card p-4">
+                <span class="text-xs font-medium text-slate-500">Stok Menipis</span>
                 <div class="text-2xl font-extrabold text-[#EA580C] mt-1">{{ number_format($countMenipis) }}</div>
-                <p class="text-[11px] text-[#64748B] mt-0.5">Perlu segera diisi ulang</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Perlu diisi ulang</p>
             </div>
-            <div class="lx-card p-4 border-l-4 border-l-[#DC2626]">
-                <span class="text-xs font-semibold text-[#64748B]">Stok Habis</span>
+            <div class="lx-card p-4">
+                <span class="text-xs font-medium text-slate-500">Stok Habis</span>
                 <div class="text-2xl font-extrabold text-[#DC2626] mt-1">{{ number_format($countHabis) }}</div>
-                <p class="text-[11px] text-[#64748B] mt-0.5">Sisa stok 0 unit</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">Sisa stok 0 unit</p>
             </div>
         </div>
 
@@ -97,9 +97,9 @@
 
         {{-- Tabel Daftar Barang (Hanya Baca) --}}
         <div class="lx-card overflow-hidden">
-            <div class="p-5 border-b border-orange-100 flex items-center justify-between">
-                <h2 class="text-base font-bold text-[#1E293B]">Katalog &amp; Posisi Stok Gudang ({{ $items->total() }})</h2>
-                <span class="text-xs text-[#64748B]">Batas minimum default: {{ $globalMin }} unit</span>
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+                <h2 class="text-base font-bold text-[#142B4A]">Katalog &amp; Posisi Stok Gudang ({{ $items->total() }})</h2>
+                <span class="text-xs text-slate-500">Batas minimum default: {{ $globalMin }} unit</span>
             </div>
 
             <div class="overflow-x-auto">

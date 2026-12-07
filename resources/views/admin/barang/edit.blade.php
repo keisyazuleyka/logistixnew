@@ -1,12 +1,12 @@
 <x-app-layout title="Ubah Barang">
     <x-slot name="header">
         <div>
-            <div class="flex items-center gap-2 text-xs text-[#64748B] mb-0.5">
+            <div class="flex items-center gap-2 text-xs text-slate-500 mb-0.5">
                 <a href="{{ route('barang.index') }}" class="hover:text-[#EA580C]">Data Barang</a>
                 <span>/</span>
-                <span class="font-semibold text-[#1E293B]">Ubah {{ $item->kode_barang }}</span>
+                <span class="font-semibold text-[#142B4A]">Ubah {{ $item->kode_barang }}</span>
             </div>
-            <h1 class="text-base sm:text-lg font-bold text-[#1E293B]">Ubah Data Barang</h1>
+            <h1 class="text-base sm:text-lg font-bold text-[#142B4A]">Ubah Data Barang</h1>
         </div>
     </x-slot>
 
@@ -18,12 +18,12 @@
         @endif
 
         <div class="lx-card p-6 sm:p-8">
-            <div class="flex items-center justify-between pb-5 mb-6 border-b border-orange-100">
+            <div class="flex items-center justify-between pb-5 mb-6 border-b border-slate-200">
                 <div>
-                    <h2 class="text-lg font-bold text-[#1E293B]">{{ $item->nama_barang }}</h2>
+                    <h2 class="text-lg font-bold text-[#142B4A]">{{ $item->nama_barang }}</h2>
                     <div class="mt-1"><x-stock-level-badge :level="$item->getStockLevel($globalMin, $globalMax)" /></div>
                 </div>
-                <span class="font-mono text-xs font-bold px-3 py-1.5 rounded-xl bg-orange-50 text-[#EA580C] border border-orange-200">{{ $item->kode_barang }}</span>
+                <span class="font-mono text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-[#142B4A] border border-slate-200">{{ $item->kode_barang }}</span>
             </div>
 
             <form action="{{ route('barang.update', $item->id) }}" method="POST" class="space-y-4">
@@ -61,9 +61,19 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label for="harga" class="lx-label">Harga (Rp)</label>
-                        <input id="harga" type="number" name="harga" min="0" step="any" class="lx-input" value="{{ old('harga', $item->harga) }}" required>
+                    <div x-data="{
+                        raw: @js((string) preg_replace('/[^\d]/', '', (string) (int) old('harga', $item->harga))),
+                        get formatted() {
+                            return this.raw === '' ? '' : Number(this.raw).toLocaleString('en-US');
+                        },
+                        onInput(e) {
+                            this.raw = e.target.value.replace(/\D/g, '');
+                            e.target.value = this.formatted;
+                        }
+                    }">
+                        <label for="harga_edit_display" class="lx-label">Harga (Rp)</label>
+                        <input id="harga_edit_display" type="text" inputmode="numeric" :value="formatted" @input="onInput($event)" class="lx-input font-semibold" placeholder="57,000" required>
+                        <input type="hidden" name="harga" :value="raw">
                     </div>
                     <div>
                         <label for="stok" class="lx-label">Stok Saat Ini</label>
@@ -75,7 +85,7 @@
                     </div>
                 </div>
 
-                <div class="pt-4 border-t border-orange-100 flex justify-end gap-3">
+                <div class="pt-4 border-t border-slate-200 flex justify-end gap-3">
                     <a href="{{ route('barang.index') }}" class="lx-btn-secondary">Batal</a>
                     <button type="submit" class="lx-btn-primary">Simpan Perubahan</button>
                 </div>

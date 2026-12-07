@@ -406,5 +406,24 @@ class WmsMasterFeaturesTest extends TestCase
         $csvResp->assertOk();
         $this->assertStringContainsString('text/csv', $csvResp->headers->get('content-type'));
     }
+
+    public function test_formatted_nominal_harga_and_no_currency_conversion(): void
+    {
+        $this->actingAs($this->admin)->post(route('barang.store'), [
+            'nama_barang' => 'Lakban Industri',
+            'kategori' => 'Elektronik',
+            'harga' => '57,000',
+            'stok' => 25,
+        ])->assertRedirect(route('barang.index'));
+
+        $created = Item::where('nama_barang', 'Lakban Industri')->firstOrFail();
+        $this->assertSame(57000.0, (float) $created->harga);
+
+        $this->actingAs($this->admin)
+            ->get(route('barang.index'))
+            ->assertOk()
+            ->assertSee('Rp 57,000')
+            ->assertDontSee('Mata Uang');
+    }
 }
 
