@@ -17,11 +17,11 @@ Setiap transaksi mutasi menghasilkan kode transaksi harian, pembaruan stok, riwa
 
 | Login | Dashboard Admin |
 |---|---|
-| ![Halaman Login LogisTix](docs/screenshots/login.png) | ![Dashboard Admin LogisTix](docs/screenshots/admin-dashboard.png) |
+| ![Halaman Login LogisTix](login.png) | ![Dashboard Admin LogisTix](admin-dashboard.png) |
 
 | Dashboard Staff | Barang Masuk |
 |---|---|
-| ![Dashboard Staff Logistik](docs/screenshots/staff-dashboard.png) | ![Form Barang Masuk](docs/screenshots/staff-incoming.png) |
+| ![Dashboard Staff Logistik](staff-dashboard.png) | ![Form Barang Masuk](docs/screenshots/staff-incoming.png) |
 
 ## Main Features
 
