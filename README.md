@@ -1,33 +1,43 @@
 # LogisTix
 
-**LogisTix** adalah aplikasi manajemen logistik dan inventaris berbasis web untuk membantu pengelolaan stok barang, transaksi barang masuk dan keluar, proses pengiriman, data supplier, serta pelaporan persediaan.
+**LogisTix** adalah aplikasi manajemen logistik dan inventaris berbasis web untuk mengelola stok barang, transaksi barang masuk dan keluar, pengiriman, supplier, penyesuaian stok, serta laporan persediaan.
 
-Project ini dibangun dengan Laravel dan menggunakan SQLite sebagai database bawaan untuk pengembangan lokal.
+Project dibangun dengan Laravel dan menggunakan SQLite sebagai database bawaan untuk pengembangan lokal.
 
 ## Project Overview
 
-LogisTix menyediakan dua lingkungan operasional berdasarkan peran pengguna:
+LogisTix menyediakan dua area kerja berdasarkan peran pengguna:
 
-- **Admin** mengelola master data, pengguna, persetujuan penyesuaian stok, pengiriman, laporan, pengaturan sistem, dan log aktivitas.
-- **Staff Logistik** menjalankan kegiatan gudang sehari-hari seperti pencatatan barang masuk dan keluar, picking, packing, pembaruan pengiriman, pemeriksaan stok, dan laporan harian.
+- **Admin** mengelola pengguna, barang, kategori, supplier, penyesuaian stok, pengiriman, laporan, pengaturan, notifikasi, dan aktivitas.
+- **Staff Logistik** mencatat barang masuk dan keluar, melakukan picking dan packing, memperbarui pengiriman, memeriksa stok fisik, serta membuat laporan harian.
 
-Setiap transaksi mutasi menghasilkan kode transaksi harian, riwayat transaksi otomatis, pembaruan stok, serta notifikasi sesuai kondisi yang ditentukan sistem.
+Setiap transaksi mutasi menghasilkan kode transaksi harian, pembaruan stok, riwayat transaksi, dan notifikasi sesuai kondisi yang ditentukan sistem.
+
+### Tampilan Aplikasi
+
+| Login | Dashboard Admin |
+|---|---|
+| ![Halaman Login LogisTix](docs/screenshots/login.png) | ![Dashboard Admin LogisTix](docs/screenshots/admin-dashboard.png) |
+
+| Dashboard Staff | Barang Masuk |
+|---|---|
+| ![Dashboard Staff Logistik](docs/screenshots/staff-dashboard.png) | ![Form Barang Masuk](docs/screenshots/staff-incoming.png) |
 
 ## Main Features
 
 ### Fitur Admin
 
-- Dashboard admin beserta ringkasan aktivitas dan kondisi stok.
+- Dashboard beserta ringkasan stok dan aktivitas gudang.
 - Manajemen pengguna, role, jabatan, persetujuan akun, dan status akses.
 - Manajemen barang beserta kategori, supplier, harga, dan ambang stok.
 - Manajemen kategori barang.
 - Manajemen supplier beserta kelas atau klasifikasi supplier.
-- Pemantauan stok barang dan riwayat transaksi.
-- Persetujuan atau penolakan permintaan penyesuaian stok dari Staff Logistik.
+- Pemantauan stok dan riwayat transaksi.
+- Persetujuan atau penolakan penyesuaian stok dari Staff Logistik.
 - Pemantauan dan pembaruan status pengiriman.
 - Laporan persediaan dengan filter tanggal, jenis transaksi, status, supplier, dan barang.
 - Ekspor laporan.
-- Pusat notifikasi dan daftar riwayat aktivitas.
+- Pusat notifikasi dan daftar log aktivitas.
 - Pengaturan nama gudang serta ambang stok minimum dan maksimum default.
 
 ### Fitur Staff Logistik
@@ -46,30 +56,27 @@ Setiap transaksi mutasi menghasilkan kode transaksi harian, riwayat transaksi ot
 
 | Peran | Hak Akses Utama |
 |---|---|
-| **Admin** | Mengelola pengguna dan role, master barang/kategori/supplier, stok, persetujuan penyesuaian stok, pengiriman, laporan, pengaturan, notifikasi, dan log aktivitas. |
-| **Staff Logistik** | Melihat barang, mencatat barang masuk dan keluar, melakukan picking/packing, memperbarui pengiriman, melihat riwayat, membuat laporan harian, dan mengajukan penyesuaian stok. |
+| **Admin** | Mengelola pengguna dan role, master barang/kategori/supplier, stok, penyesuaian, pengiriman, laporan, pengaturan, notifikasi, dan log aktivitas. |
+| **Staff Logistik** | Melihat barang, mencatat mutasi stok, melakukan picking/packing, memperbarui pengiriman, melihat riwayat, membuat laporan harian, dan mengajukan penyesuaian stok. |
 
-Pemisahan akses diterapkan pada level route middleware. Pengguna Staff Logistik tidak dapat mengakses route dan aksi milik Admin, begitu pula sebaliknya.
+Pemisahan akses diterapkan pada route middleware. Pengguna Staff Logistik tidak dapat mengakses route dan aksi milik Admin, begitu pula sebaliknya.
 
-Akun yang dibuat melalui registrasi dapat memerlukan persetujuan Admin sebelum dapat digunakan. Autentikasi Google juga tersedia melalui Laravel Socialite.
+Akun registrasi dapat memerlukan persetujuan Admin sebelum digunakan. Autentikasi Google juga tersedia melalui Laravel Socialite.
 
 ## System Workflow
 
 1. Pengguna masuk melalui autentikasi email/password atau Google.
-2. Sistem mengarahkan pengguna ke dashboard sesuai role:
-   - `admin` menuju dashboard Admin.
-   - `staff_logistic` menuju dashboard Staff Logistik.
-3. Staff mencatat barang masuk atau keluar pada modul operasional.
-4. Sistem menghasilkan kode transaksi unik harian:
+2. Sistem mengarahkan pengguna ke dashboard sesuai role.
+3. Staff mencatat barang masuk atau keluar.
+4. Sistem menghasilkan kode transaksi harian:
    - Barang masuk: `IN-YYYYMMDD-XXX`
    - Barang keluar: `OUT-YYYYMMDD-XXX`
-5. Sistem memperbarui stok barang dan membuat riwayat transaksi otomatis.
-6. Untuk barang keluar, Staff dapat melanjutkan proses picking, packing, dan pembaruan status pengiriman.
-7. Riwayat pengiriman dicatat pada setiap perubahan status.
-8. Jika hasil hitung fisik berbeda dengan stok sistem, Staff mengirim permintaan penyesuaian.
+5. Sistem memperbarui stok dan membuat riwayat transaksi otomatis.
+6. Staff melanjutkan proses picking, packing, dan pembaruan pengiriman untuk barang keluar.
+7. Setiap perubahan status pengiriman dicatat pada riwayat pengiriman.
+8. Staff dapat mengajukan penyesuaian stok berdasarkan hasil hitung fisik.
 9. Admin menyetujui atau menolak permintaan tersebut.
 10. Jika disetujui, stok barang diperbarui sesuai jumlah fisik.
-11. Sistem membuat notifikasi stok dan aktivitas, sedangkan Admin dapat memantau semuanya melalui laporan dan log.
 
 ## Technology Stack
 
@@ -94,32 +101,33 @@ Akun yang dibuat melalui registrasi dapat memerlukan persetujuan Admin sebelum d
 logistix/
 ├── app/
 │   ├── Http/
-│   │   ├── Controllers/       # Controller autentikasi, admin, staff, laporan, dan operasi
-│   │   ├── Middleware/        # Middleware otorisasi role
-│   │   └── Requests/          # Validasi request
-│   ├── Models/                # Model Eloquent dan relasi database
-│   ├── Services/              # Layanan transaksi stok, notifikasi, dan kode transaksi
-│   └── Support/               # Utilitas filter rentang tanggal
+│   │   ├── Controllers/
+│   │   ├── Middleware/
+│   │   └── Requests/
+│   ├── Models/
+│   ├── Services/
+│   └── Support/
 ├── database/
-│   ├── migrations/            # Skema dan perubahan database
-│   ├── seeders/               # Seeder database
-│   ├── factories/             # Factory data pengujian
-│   └── database.sqlite        # Database SQLite project
-├── documentation/             # Laporan pengujian dan revisi kompleksitas
+│   ├── migrations/
+│   ├── seeders/
+│   ├── factories/
+│   └── database.sqlite
+├── docs/screenshots/         # Tangkapan layar dokumentasi
+├── documentation/            # Laporan pengujian dan revisi
 ├── public/
-│   ├── build/                 # Asset hasil build Vite
-│   └── images/                # Logo dan ikon aplikasi
+│   ├── build/
+│   └── images/
 ├── resources/
-│   ├── css/                   # Sumber CSS
-│   ├── js/                    # Sumber JavaScript
-│   └── views/                 # Blade template Admin, Staff, autentikasi, dan profil
+│   ├── css/
+│   ├── js/
+│   └── views/
 ├── routes/
-│   ├── web.php                # Route aplikasi dan pembatasan role
-│   ├── auth.php               # Route autentikasi bawaan Laravel
+│   ├── web.php
+│   ├── auth.php
 │   └── console.php
 ├── tests/
-│   ├── Feature/               # Pengujian alur, role, filter, dan fitur
-│   └── Unit/                  # Pengujian unit
+│   ├── Feature/
+│   └── Unit/
 ├── composer.json
 ├── package.json
 ├── phpunit.xml
@@ -128,25 +136,23 @@ logistix/
 
 ## Database Structure
 
-Database didasarkan pada migrasi Laravel dan mencakup tabel utama berikut:
-
 | Tabel | Fungsi |
 |---|---|
-| `users` | Akun pengguna, role, jabatan, status persetujuan, dan identitas Google |
-| `items` | Data barang, kategori, supplier, harga, stok, serta ambang minimum/maksimum |
+| `users` | Akun pengguna, role, jabatan, persetujuan, dan identitas Google |
+| `items` | Data barang, kategori, supplier, harga, stok, dan ambang stok |
 | `categories` | Kategori barang |
 | `suppliers` | Data supplier dan klasifikasinya |
 | `supplier_classes` | Master kelas supplier |
-| `transactions` | Transaksi barang masuk/keluar dan data pengiriman |
-| `transaction_sequences` | Pengunci urutan kode transaksi harian |
-| `transaction_histories` | Rekam mutasi stok beserta stok sebelum dan sesudah |
+| `transactions` | Transaksi dan data pengiriman |
+| `transaction_sequences` | Urutan kode transaksi harian |
+| `transaction_histories` | Riwayat mutasi beserta stok sebelum dan sesudah |
 | `delivery_histories` | Riwayat perubahan status pengiriman |
-| `stock_adjustments` | Permintaan penyesuaian stok oleh Staff dan keputusan Admin |
+| `stock_adjustments` | Permintaan dan keputusan penyesuaian stok |
 | `activity_logs` | Catatan aktivitas pengguna |
 | `notifications` | Notifikasi per penerima |
-| `system_settings` | Pengaturan nama gudang dan ambang stok default |
+| `system_settings` | Pengaturan gudang dan ambang stok |
 
-Relasi utama yang digunakan aplikasi antara lain:
+Relasi utama:
 
 - `items.category_id` -> `categories.id`
 - `items.supplier_id` -> `suppliers.id`
@@ -168,7 +174,7 @@ Relasi utama yang digunakan aplikasi antara lain:
 - PHP 8.3 atau lebih baru
 - Composer
 - Node.js dan npm
-- Ekstensi PHP yang diperlukan oleh Laravel
+- Ekstensi PHP yang diperlukan Laravel
 
 ### Langkah Instalasi
 
@@ -187,12 +193,6 @@ composer install
 
 3. Buat berkas environment.
 
-```bash
-copy .env.example .env
-```
-
-Pada PowerShell, gunakan:
-
 ```powershell
 Copy-Item .env.example .env
 ```
@@ -203,19 +203,19 @@ Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-5. Pastikan konfigurasi SQLite memiliki database yang tersedia.
+5. Gunakan SQLite pada `.env`.
 
-```text
+```dotenv
 DB_CONNECTION=sqlite
 ```
 
-Repository sudah menyertakan `database/database.sqlite`. Jika ingin membuat file baru secara manual pada Windows:
+Jika file database belum tersedia:
 
 ```powershell
 New-Item database/database.sqlite -ItemType File
 ```
 
-6. Jalankan migrasi database.
+6. Jalankan migrasi.
 
 ```bash
 php artisan migrate
@@ -227,7 +227,7 @@ php artisan migrate
 npm install
 ```
 
-Untuk penggunaan autentikasi Google, tambahkan konfigurasi berikut pada `.env`:
+Untuk autentikasi Google, tambahkan konfigurasi pada `.env`:
 
 ```dotenv
 GOOGLE_CLIENT_ID=
@@ -237,31 +237,25 @@ GOOGLE_REDIRECT_URI=http://localhost:8000/auth/google/callback
 
 ## How to Run
 
-### Menjalankan mode pengembangan lengkap
-
-Perintah berikut dari `composer.json` menjalankan server Laravel, queue listener, log viewer, dan Vite secara bersamaan:
+Menjalankan server, queue listener, log viewer, dan Vite secara bersamaan:
 
 ```bash
 composer run dev
 ```
 
-### Menjalankan secara terpisah
-
-Terminal 1:
+atau jalankan secara terpisah:
 
 ```bash
 php artisan serve
 ```
 
-Terminal 2:
-
 ```bash
 npm run dev
 ```
 
-Buka aplikasi melalui URL yang ditampilkan oleh `php artisan serve`, secara bawaan `http://127.0.0.1:8000`.
+Buka `http://127.0.0.1:8000`.
 
-Untuk membuat asset production:
+Untuk asset production:
 
 ```bash
 npm run build
@@ -269,20 +263,33 @@ npm run build
 
 ## Screenshots
 
-Bagian screenshot dapat dilengkapi dengan tangkapan layar nyata dari tampilan aplikasi:
+### Halaman Login
 
-```text
-![Dashboard Admin](docs/screenshots/admin-dashboard.png)
+![Halaman Login LogisTix](docs/screenshots/login.png)
+
+### Dashboard Admin
+
+![Dashboard Admin LogisTix](docs/screenshots/admin-dashboard.png)
+
+### Manajemen Inventaris
+
+![Manajemen Inventaris LogisTix](docs/screenshots/admin-inventory.png)
+
+### Laporan Persediaan
+
+![Laporan Persediaan LogisTix](docs/screenshots/admin-report.png)
+
+### Dashboard Staff Logistik
+
 ![Dashboard Staff Logistik](docs/screenshots/staff-dashboard.png)
-![Manajemen Stok](docs/screenshots/manajemen-stok.png)
-![Monitoring Pengiriman](docs/screenshots/monitoring-pengiriman.png)
-```
 
-Saat ini repository menyediakan logo dan ikon aplikasi pada `public/images/`, tetapi belum menyediakan folder tangkapan layar antarmuka. Tambahkan gambar ke folder `docs/screenshots/` sebelum menggunakan contoh Markdown di atas.
+### Pencatatan Barang Masuk
+
+![Pencatatan Barang Masuk LogisTix](docs/screenshots/staff-incoming.png)
 
 ## Testing
 
-Pengujian menggunakan PHPUnit. Jalankan seluruh pengujian dengan:
+Pengujian menggunakan PHPUnit:
 
 ```bash
 php artisan test
@@ -294,14 +301,14 @@ atau:
 composer test
 ```
 
-Repository menyediakan pengujian fitur untuk alur transaksi, filter laporan, role dan keamanan, manajemen barang/supplier, serta operasi Staff Logistik. Laporan pengujian yang tersedia di repository antara lain:
+Repository menyediakan pengujian fitur untuk alur transaksi, filter, role dan keamanan, manajemen barang/supplier, serta operasi Staff Logistik.
 
 - [TESTING_REPORT.md](TESTING_REPORT.md)
 - [Laporan Black Box LogisTix](documentation/Laporan_Black_Box_LogisTix_Hasil_Pengujian.pdf)
 - [Revisi Kompleksitas Backend dan Frontend](documentation/Revisi_Cyclomatic_Complexity_Backend_Frontend.pdf)
 - [Revisi Kompleksitas Frontend](documentation/Revisi_Cyclomatic_Complexity_Frontend_LogisTix.pdf)
 
-Konfigurasi PHPUnit menggunakan SQLite in-memory untuk pengujian lokal.
+Konfigurasi PHPUnit menggunakan SQLite in-memory.
 
 ## Development Team
 
